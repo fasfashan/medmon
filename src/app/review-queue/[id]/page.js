@@ -54,6 +54,7 @@ export default function ReviewQueueDetailPage() {
   const [approvedInfo, setApprovedInfo] = useState(null); // { judul, kategori }
   const [aiSuggestion, setAiSuggestion] = useState(null); // { sentimen, confidence, alasan, subjek_disebutkan }
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiSentiments, setAiSentiments] = useState({}); // { [articleId]: { sentimen, confidence, alasan } | "loading" }
 
   const PAGE_SIZE = 5;
   const totalPages = Math.max(1, Math.ceil(articles.length / PAGE_SIZE));
@@ -61,7 +62,7 @@ export default function ReviewQueueDetailPage() {
 
   const selected = articles.find((a) => a.id === selectedId);
 
-  // Fetch full article content setiap kali artikel dipilih, lalu analisis sentimen via AI
+  // Fetch full article content when article is selected; run AI as fallback if no background result
   useEffect(() => {
     setAiSuggestion(null);
     setAiLoading(false);
@@ -69,6 +70,10 @@ export default function ReviewQueueDetailPage() {
     setArticleContent("");
     setContentError(null);
     setContentLoading(true);
+
+    // Snapshot at effect-run time to avoid double-calling API
+    const hasResult = !!aiSentiments[selectedId] && aiSentiments[selectedId] !== "loading";
+    const inProgress = aiSentiments[selectedId] === "loading";
 
     fetch("/api/fetch-article", {
       method: "POST",
@@ -83,27 +88,22 @@ export default function ReviewQueueDetailPage() {
           const content = data.content ?? "";
           setArticleContent(content);
 
-          if (content && projectName) {
-            setAiLoading(true);
+          // Only run full-content AI if no background result exists yet
+          if (content && projectName && !hasResult && !inProgress) {
+            setAiSentiments((prev) => ({ ...prev, [selectedId]: "loading" }));
             fetch("/api/analyze-sentiment", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                judul: selected.judul,
-                konten: content,
-                subjek: projectName,
-              }),
+              body: JSON.stringify({ judul: selected.judul, konten: content, subjek: projectName }),
             })
               .then((r) => r.json())
               .then((aiData) => {
-                if (!aiData.error) {
-                  setAiSuggestion(aiData);
-                  const senMap = { Positif: "Positive", Negatif: "Negative", Netral: "Neutral" };
-                  const mapped = senMap[aiData.sentimen];
-                  if (mapped) setForm((prev) => ({ ...prev, sentimen: mapped }));
-                }
+                setAiSentiments((prev) => ({
+                  ...prev,
+                  [selectedId]: aiData.error ? null : aiData,
+                }));
               })
-              .catch(() => {})
+              .catch(() => { setAiSentiments((prev) => ({ ...prev, [selectedId]: null })); })
               .finally(() => setAiLoading(false));
           }
         }
@@ -112,11 +112,30 @@ export default function ReviewQueueDetailPage() {
       .finally(() => setContentLoading(false));
   }, [selectedId, projectName]);
 
-  // Load articles from storage on mount & fetch snippets
+  // Sync modal AI display whenever background analysis updates for the selected article
+  useEffect(() => {
+    if (!selectedId) return;
+    const data = aiSentiments[selectedId];
+    if (data && data !== "loading") {
+      setAiSuggestion(data);
+      setAiLoading(false);
+      const senMap = { Positif: "Positive", Negatif: "Negative", Netral: "Neutral" };
+      const mapped = senMap[data.sentimen];
+      // Only pre-fill if user hasn't changed the dropdown yet
+      if (mapped) setForm((prev) =>
+        prev.sentimen === INITIAL_FORM.sentimen ? { ...prev, sentimen: mapped } : prev
+      );
+    } else if (data === "loading") {
+      setAiLoading(true);
+    }
+  }, [aiSentiments, selectedId]);
+
+  // Load articles from storage on mount, fetch snippets, then run background sentiment analysis
   useEffect(() => {
     const proyek = storage.getProyek();
     const found = proyek.find((p) => String(p.id) === String(params.id));
-    setProjectName(found?.nama ?? "");
+    const nama = found?.nama ?? "";
+    setProjectName(nama);
 
     const stored = storage.getScrapeResults(params.id);
     if (stored.length > 0) {
@@ -127,13 +146,36 @@ export default function ReviewQueueDetailPage() {
         setSnippetsLoading(true);
         let completed = 0;
         urls.forEach((url) => {
+          const article = stored.find((a) => a.url === url);
           fetch("/api/fetch-snippets", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ urls: [url] }),
           })
             .then((r) => r.json())
-            .then((data) => { if (data.snippets) setSnippets((prev) => ({ ...prev, ...data.snippets })); })
+            .then((data) => {
+              if (data.snippets) {
+                setSnippets((prev) => ({ ...prev, ...data.snippets }));
+                // Chain: run sentiment analysis using snippet as context
+                const snippet = data.snippets[url];
+                if (snippet && article && nama) {
+                  setAiSentiments((prev) => ({ ...prev, [article.id]: "loading" }));
+                  fetch("/api/analyze-sentiment", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ judul: article.judul, konten: snippet, subjek: nama }),
+                  })
+                    .then((r) => r.json())
+                    .then((aiData) => {
+                      setAiSentiments((prev) => ({
+                        ...prev,
+                        [article.id]: aiData.error ? null : aiData,
+                      }));
+                    })
+                    .catch(() => { setAiSentiments((prev) => ({ ...prev, [article.id]: null })); });
+                }
+              }
+            })
             .catch(() => {})
             .finally(() => { completed++; if (completed === urls.length) setSnippetsLoading(false); });
         });
@@ -220,7 +262,29 @@ export default function ReviewQueueDetailPage() {
                     onClick={() => { setSelectedId(article.id); setForm(INITIAL_FORM); }}
                     className="text-left px-5 py-4 rounded-xl border border-[#e9eaeb] bg-white hover:border-[#d5d7da] hover:shadow-[0px_1px_3px_0px_rgba(10,13,18,0.08)] transition-all"
                   >
-                    <p className="text-sm font-semibold leading-5 text-[#181d27]">{article.judul}</p>
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-sm font-semibold leading-5 text-[#181d27]">{article.judul}</p>
+                      {(() => {
+                        const ai = aiSentiments[article.id];
+                        if (ai === "loading") return (
+                          <span className="shrink-0 flex items-center gap-1 text-xs text-[#a4a7ae] mt-0.5">
+                            <svg className="animate-spin w-3 h-3" viewBox="0 0 24 24" fill="none">
+                              <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={3} strokeOpacity={0.25} />
+                              <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth={3} strokeLinecap="round" />
+                            </svg>
+                            AI
+                          </span>
+                        );
+                        if (ai) return (
+                          <span className={`shrink-0 mt-0.5 text-xs font-medium px-2 py-0.5 rounded-full border ${
+                            ai.sentimen === "Positif" ? "bg-[#ecfdf3] border-[#a9efc5] text-[#027a48]" :
+                            ai.sentimen === "Negatif" ? "bg-[#fef3f2] border-[#fecdca] text-[#b42318]" :
+                            "bg-[#f8f9fc] border-[#d5d7da] text-[#535862]"
+                          }`}>{ai.sentimen}</span>
+                        );
+                        return null;
+                      })()}
+                    </div>
                     <p className="text-xs text-[#717680] mt-1">{article.sumber} · {article.tanggal}</p>
                     {snippets[article.url] ? (
                       <p className="text-sm text-[#535862] leading-6 mt-2">{snippets[article.url]}</p>
