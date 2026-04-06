@@ -71,8 +71,8 @@ export default function DashboardPage() {
 
   const metrics = [
     { label: "Proyek aktif", value: stats.aktif.toString(), sub: `${proyek.length} total proyek` },
-    { label: "Total Artikel", value: stats.totalArtikel.toLocaleString("id-ID"), sub: "Artikel terverifikasi", change: stats.totalArtikel > 0 ? "up" : null },
-    { label: "Review queue", value: stats.queueTotal.toString(), sub: "Menunggu review" },
+    { label: "Total Artikel", value: stats.totalArtikel.toLocaleString("id-ID"), sub: "Artikel terverifikasi", change: stats.totalArtikel > 0 ? "up" : null, valueColor: "text-[#027a48]" },
+    { label: "Review queue", value: stats.queueTotal.toString(), sub: "Menunggu review", valueColor: "text-[#b54708]" },
   ];
 
   return (
@@ -84,7 +84,7 @@ export default function DashboardPage() {
             <div key={m.label} className="bg-white border border-[#e9eaeb] rounded-lg p-6 shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)] flex flex-col gap-6">
               <p className="text-base font-semibold text-[#181d27] leading-6">{m.label}</p>
               <div className="flex flex-col gap-4">
-                <p className="text-[36px] font-semibold text-[#181d27] tracking-[-0.72px] leading-11">
+                <p className={`text-[36px] font-semibold tracking-[-0.72px] leading-11 ${m.valueColor ?? "text-[#181d27]"}`}>
                   {m.value}
                 </p>
                 <div className="flex items-center gap-1">

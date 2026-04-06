@@ -99,7 +99,7 @@ export async function POST(request) {
       );
     }
 
-    return Response.json({ articles: allArticles.slice(0, 10) });
+    return Response.json({ articles: allArticles.slice(0, 30) });
   } catch (err) {
     return Response.json({ error: err.message || "Terjadi kesalahan server." }, { status: 500 });
   }

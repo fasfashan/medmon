@@ -436,9 +436,9 @@ const INITIAL_FORM = {
   keywords: [],
 };
 
-export default function TambahProyekWizard({ onClose, onSave }) {
+export default function TambahProyekWizard({ onClose, onSave, initialForm, title }) {
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState(INITIAL_FORM);
+  const [form, setForm] = useState(initialForm ? { ...INITIAL_FORM, ...initialForm } : INITIAL_FORM);
   const [importData, setImportData] = useState(null);
 
   const totalSteps = STEPS.length;
@@ -461,7 +461,7 @@ export default function TambahProyekWizard({ onClose, onSave }) {
       <div className="bg-white rounded-xl w-full max-w-3xl shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-8 py-4 border-b border-[#e9eaeb]">
-          <p className="text-base font-semibold text-[#181d27]">Tambah project baru</p>
+          <p className="text-base font-semibold text-[#181d27]">{title ?? "Tambah project baru"}</p>
           <button onClick={onClose} className="text-sm font-semibold text-[#535862] hover:text-[#181d27] transition-colors border border-[#e9eaeb] px-3 py-1.5 rounded-lg">
             Batal
           </button>

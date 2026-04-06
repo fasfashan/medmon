@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { storage } from "@/lib/storage";
 import ScrapingPanel from "@/components/ScrapingPanel";
+import TagInput from "@/components/TagInput";
 
 
 const MOCK_USERS = [
@@ -51,6 +52,116 @@ function RoleBadge({ role }) {
   );
 }
 
+/* ── Edit Project Modal ───────────────────────────────── */
+const inputClass =
+  "w-full border border-[#d5d7da] rounded-lg px-3.5 py-2.5 text-sm text-[#181d27] placeholder:text-[#717680] outline-none focus:border-[#f97587] transition-colors bg-white shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]";
+
+function EditProyekModal({ project, projectId, onClose, onSave }) {
+  const existingKeywords = storage.getKeywords(projectId).map((k) => k.keyword);
+  const [form, setForm] = useState({
+    nama: project.nama || "",
+    deskripsi: project.deskripsi || "",
+    bahasa: project.bahasa || "id",
+    tanggalMulai: project.tanggalMulai || project.dibuat || new Date().toISOString().split("T")[0],
+  });
+  const [keywords, setKeywords] = useState(existingKeywords);
+
+  function handleNamaChange(e) {
+    setForm((f) => ({ ...f, nama: e.target.value }));
+  }
+
+  function handleSubmit() {
+    if (!form.nama.trim()) return;
+    onSave(form, keywords);
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-6" onClick={onClose}>
+      <div className="bg-white rounded-xl w-full max-w-lg shadow-2xl flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#e9eaeb]">
+          <p className="text-base font-semibold text-[#181d27]">Edit project</p>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[#f3f4f6] text-[#717680] transition-colors">
+            <svg viewBox="0 0 20 20" fill="none" className="w-5 h-5">
+              <path d="M15 5L5 15M5 5l10 10" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="overflow-y-auto max-h-[75vh] flex flex-col gap-5 p-6">
+          {/* Nama */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-[#181d27]">Nama project <span className="text-[#f97587]">*</span></label>
+            <input className={inputClass} value={form.nama} onChange={handleNamaChange} placeholder="Nama project" />
+          </div>
+
+          {/* Deskripsi */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-[#181d27]">Deskripsi</label>
+            <textarea
+              className={`${inputClass} resize-none h-20`}
+              value={form.deskripsi}
+              onChange={(e) => setForm((f) => ({ ...f, deskripsi: e.target.value }))}
+              placeholder="Deskripsi singkat project..."
+            />
+          </div>
+
+          {/* Bahasa + Tanggal mulai */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-[#181d27]">Bahasa konten</label>
+              <div className="relative">
+                <select
+                  className={`${inputClass} appearance-none pr-10`}
+                  value={form.bahasa}
+                  onChange={(e) => setForm((f) => ({ ...f, bahasa: e.target.value }))}
+                >
+                  <option value="id">Bahasa Indonesia</option>
+                  <option value="en">English</option>
+                </select>
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-[#717680]">
+                  <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4">
+                    <path d="M5 7.5l5 5 5-5" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-[#181d27]">Tanggal mulai monitoring</label>
+              <input
+                type="date"
+                className={inputClass}
+                value={form.tanggalMulai}
+                onChange={(e) => setForm((f) => ({ ...f, tanggalMulai: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          {/* Keywords */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-[#181d27]">Keywords</label>
+            <TagInput tags={keywords} onChange={setKeywords} placeholder="Ketik keyword lalu Enter..." />
+            <p className="text-xs text-[#717680]">
+              Tekan <kbd className="bg-[#f3f4f6] px-1.5 py-0.5 rounded text-[11px] font-mono">Enter</kbd> atau <kbd className="bg-[#f3f4f6] px-1.5 py-0.5 rounded text-[11px] font-mono">,</kbd> untuk tambah keyword.
+            </p>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#e9eaeb]">
+          <button onClick={onClose} className="px-4 py-2 rounded-lg border border-[#e9eaeb] text-sm font-semibold text-[#535862] hover:bg-[#f9fafb] transition-colors">
+            Batal
+          </button>
+          <button onClick={handleSubmit} disabled={!form.nama.trim()} className="px-4 py-2 rounded-lg bg-[#f97587] hover:bg-[#e55a6e] disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors">
+            Simpan
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── Main page ────────────────────────────────────────── */
 export default function ProyekDetailPage() {
   const params = useParams();
@@ -58,6 +169,7 @@ export default function ProyekDetailPage() {
   const [activeTab, setActiveTab] = useState("keyword");
   const [logFilter, setLogFilter] = useState("24h");
   const [reviewCount, setReviewCount] = useState(0);
+  const [showEditWizard, setShowEditWizard] = useState(false);
 
   useEffect(() => {
     const all = storage.getProyek();
@@ -100,6 +212,27 @@ export default function ProyekDetailPage() {
     mapped.forEach((a, i) => { a.id = i + 1; });
     storage.setScrapeResults(params.id, mapped);
     setReviewCount(mapped.length);
+  }
+
+  function handleEditSave(form, keywords) {
+    const updated = storage.getProyek().map((p) =>
+      String(p.id) === String(params.id)
+        ? { ...p, nama: form.nama, deskripsi: form.deskripsi, bahasa: form.bahasa, tanggalMulai: form.tanggalMulai }
+        : p
+    );
+    storage.setProyek(updated);
+    setProject((prev) => ({ ...prev, nama: form.nama, deskripsi: form.deskripsi, bahasa: form.bahasa, tanggalMulai: form.tanggalMulai }));
+
+    if (keywords?.length > 0) {
+      const existing = storage.getKeywords(params.id);
+      const existingWords = existing.map((k) => k.keyword.toLowerCase());
+      const newKws = keywords
+        .filter((kw) => !existingWords.includes(kw.toLowerCase()))
+        .map((kw, i) => ({ id: Date.now() + i, keyword: kw, artikel30: 0, status: "aktif" }));
+      if (newKws.length > 0) storage.setKeywords(params.id, [...existing, ...newKws]);
+    }
+
+    setShowEditWizard(false);
   }
 
   if (!project) {
@@ -145,7 +278,7 @@ export default function ProyekDetailPage() {
                 </svg>
                 Pause crawler
               </button>
-              <button className="px-4 py-2 rounded-lg border border-[#d5d7da] bg-white text-sm font-semibold text-[#414651] hover:bg-[#f9fafb] transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]">
+              <button onClick={() => setShowEditWizard(true)} className="px-4 py-2 rounded-lg border border-[#d5d7da] bg-white text-sm font-semibold text-[#414651] hover:bg-[#f9fafb] transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]">
                 Edit project
               </button>
               <button className="px-4 py-2 rounded-lg border border-[#fecdca] bg-white text-sm font-semibold text-[#b42318] hover:bg-[#fef3f2] transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]">
@@ -215,6 +348,15 @@ export default function ProyekDetailPage() {
           {activeTab === "crawler-log" && <CrawlerLogTab filter={logFilter} setFilter={setLogFilter} />}
         </div>
       </div>
+
+      {showEditWizard && (
+        <EditProyekModal
+          project={project}
+          projectId={params.id}
+          onClose={() => setShowEditWizard(false)}
+          onSave={handleEditSave}
+        />
+      )}
     </div>
   );
 }

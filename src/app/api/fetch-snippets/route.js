@@ -39,9 +39,9 @@ export async function POST(request) {
       return Response.json({ error: "URLs array diperlukan." }, { status: 400 });
     }
 
-    // Process all URLs in parallel (max 10)
+    // Process all URLs in parallel (max 30)
     const results = await Promise.allSettled(
-      urls.slice(0, 10).map((url) => getSnippet(url))
+      urls.slice(0, 30).map((url) => getSnippet(url))
     );
 
     const snippets = {};

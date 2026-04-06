@@ -52,6 +52,8 @@ export default function ReviewQueueDetailPage() {
   const [snippets, setSnippets] = useState({});
   const [snippetsLoading, setSnippetsLoading] = useState(false);
   const [approvedInfo, setApprovedInfo] = useState(null); // { judul, kategori }
+  const [aiSuggestion, setAiSuggestion] = useState(null); // { sentimen, confidence, alasan, subjek_disebutkan }
+  const [aiLoading, setAiLoading] = useState(false);
 
   const PAGE_SIZE = 5;
   const totalPages = Math.max(1, Math.ceil(articles.length / PAGE_SIZE));
@@ -59,8 +61,10 @@ export default function ReviewQueueDetailPage() {
 
   const selected = articles.find((a) => a.id === selectedId);
 
-  // Fetch full article content setiap kali artikel dipilih
+  // Fetch full article content setiap kali artikel dipilih, lalu analisis sentimen via AI
   useEffect(() => {
+    setAiSuggestion(null);
+    setAiLoading(false);
     if (!selected?.url) return;
     setArticleContent("");
     setContentError(null);
@@ -73,12 +77,40 @@ export default function ReviewQueueDetailPage() {
     })
       .then((r) => r.json())
       .then((data) => {
-        if (data.error) setContentError(data.error);
-        else setArticleContent(data.content ?? "");
+        if (data.error) {
+          setContentError(data.error);
+        } else {
+          const content = data.content ?? "";
+          setArticleContent(content);
+
+          if (content && projectName) {
+            setAiLoading(true);
+            fetch("/api/analyze-sentiment", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                judul: selected.judul,
+                konten: content,
+                subjek: projectName,
+              }),
+            })
+              .then((r) => r.json())
+              .then((aiData) => {
+                if (!aiData.error) {
+                  setAiSuggestion(aiData);
+                  const senMap = { Positif: "Positive", Negatif: "Negative", Netral: "Neutral" };
+                  const mapped = senMap[aiData.sentimen];
+                  if (mapped) setForm((prev) => ({ ...prev, sentimen: mapped }));
+                }
+              })
+              .catch(() => {})
+              .finally(() => setAiLoading(false));
+          }
+        }
       })
       .catch(() => setContentError("Gagal mengambil konten artikel."))
       .finally(() => setContentLoading(false));
-  }, [selectedId]);
+  }, [selectedId, projectName]);
 
   // Load articles from storage on mount & fetch snippets
   useEffect(() => {
@@ -89,19 +121,22 @@ export default function ReviewQueueDetailPage() {
     const stored = storage.getScrapeResults(params.id);
     if (stored.length > 0) {
       setArticles(stored);
-      // Fetch snippets
+      // Fetch snippets progressively — each article updates state as soon as it's ready
       const urls = stored.map((a) => a.url).filter(Boolean);
       if (urls.length > 0) {
         setSnippetsLoading(true);
-        fetch("/api/fetch-snippets", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ urls }),
-        })
-          .then((r) => r.json())
-          .then((data) => { if (data.snippets) setSnippets(data.snippets); })
-          .catch(() => {})
-          .finally(() => setSnippetsLoading(false));
+        let completed = 0;
+        urls.forEach((url) => {
+          fetch("/api/fetch-snippets", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ urls: [url] }),
+          })
+            .then((r) => r.json())
+            .then((data) => { if (data.snippets) setSnippets((prev) => ({ ...prev, ...data.snippets })); })
+            .catch(() => {})
+            .finally(() => { completed++; if (completed === urls.length) setSnippetsLoading(false); });
+        });
       }
     }
   }, [params.id]);
@@ -112,8 +147,6 @@ export default function ReviewQueueDetailPage() {
   }, [articles, params.id]);
 
   const pendingArticles = articles.filter((a) => a.status === "pending");
-  const doneCount = articles.length - pendingArticles.length;
-  const progress = articles.length > 0 ? (doneCount / articles.length) * 100 : 0;
 
   function handleApprove() {
     const article = articles.find((a) => a.id === selectedId);
@@ -145,89 +178,83 @@ export default function ReviewQueueDetailPage() {
 
   return (
     <div className="flex flex-col min-h-full">
-      {/* Sub-header */}
-      <div className="bg-white border-b border-[#e9eaeb] px-8 py-4 flex flex-col gap-3">
-        <Link
-          href={`/proyek/${params.id}`}
-          className="flex items-center gap-1.5 text-sm font-medium text-[#535862] hover:text-[#181d27] transition-colors w-fit"
-        >
-          <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4">
-            <path d="M12.5 15l-5-5 5-5" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Kembali ke proyek
-        </Link>
-
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-base font-semibold text-[#181d27]">{projectName}</h2>
-          {articles.length > 0 && (
-            <p className="text-sm text-[#535862] shrink-0">
-              {doneCount} dari {articles.length} selesai
-            </p>
-          )}
-        </div>
-
-        {articles.length > 0 && (
-          <div className="flex items-center gap-3">
-            <p className="text-sm text-[#535862] shrink-0">Progress hari ini</p>
-            <div className="flex-1 h-1.5 bg-[#e9eaeb] rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#f97587] rounded-full transition-all duration-500"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </div>
-        )}
+      {/* Page header */}
+      <div className="bg-white border-b border-[#e9eaeb] px-8 py-5">
+        <h1 className="text-2xl font-semibold text-[#181d27]">Review Queue</h1>
       </div>
 
-      {/* Article list — full width */}
+      {/* Main content */}
       <div className="flex-1 overflow-y-auto bg-[#f8f8f8]">
-        {articles.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <div className="max-w-6xl mx-auto w-full py-6 px-8 flex flex-col gap-3">
-            {paginatedArticles.map((article) => (
-                <button
-                  key={article.id}
-                  onClick={() => { setSelectedId(article.id); setForm(INITIAL_FORM); }}
-                  className="text-left px-5 py-4 rounded-xl border border-[#e9eaeb] bg-white hover:border-[#d5d7da] hover:shadow-[0px_1px_3px_0px_rgba(10,13,18,0.08)] transition-all"
-                >
-                  <p className="text-sm font-semibold leading-5 text-[#181d27]">
-                    {article.judul}
-                  </p>
-                  <div className="flex items-center gap-2 mt-1 flex-wrap">
-                    <p className="text-xs text-[#717680]">
-                      {article.sumber} · {article.tanggal}
-                    </p>
-                  </div>
-                  {snippets[article.url] ? (
-                    <p className="text-xs text-[#535862] leading-5 mt-2 line-clamp-3">
-                      {snippets[article.url]}
-                    </p>
-                  ) : snippetsLoading ? (
-                    <div className="mt-2 space-y-1.5">
-                      <div className="h-3 bg-[#f0f0f0] rounded animate-pulse w-full" />
-                      <div className="h-3 bg-[#f0f0f0] rounded animate-pulse w-3/4" />
-                    </div>
-                  ) : null}
-                </button>
-            ))}
+        <div className="max-w-6xl mx-auto w-full py-6 px-8 flex flex-col gap-5">
 
-            {/* Pagination */}
-            <div className="flex items-center justify-between py-3">
-              <button
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((p) => p - 1)}
-                className={`text-sm font-semibold ${currentPage <= 1 ? "text-[#d5d7da] cursor-not-allowed" : "text-[#414651] hover:text-[#f97587] cursor-pointer"}`}
-              >Previous</button>
-              <p className="text-sm font-medium text-[#414651]">Page {currentPage} of {totalPages}</p>
-              <button
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage((p) => p + 1)}
-                className={`text-sm font-semibold ${currentPage >= totalPages ? "text-[#d5d7da] cursor-not-allowed" : "text-[#414651] hover:text-[#f97587] cursor-pointer"}`}
-              >Next</button>
-            </div>
+          {/* Back button */}
+          <Link
+            href={`/proyek/${params.id}`}
+            className="flex items-center gap-1.5 text-sm font-medium text-[#535862] hover:text-[#181d27] transition-colors w-fit border border-[#e9eaeb] bg-white rounded-lg px-3 py-1.5 shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]"
+          >
+            <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4">
+              <path d="M12.5 15l-5-5 5-5" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Kembali
+          </Link>
+
+          {/* Project title + count */}
+          <div className="flex items-center gap-3 flex-wrap">
+            <h2 className="text-base font-semibold text-[#181d27]">{projectName}</h2>
+            {articles.length > 0 && (
+              <span className="text-sm font-medium text-[#f97587]">
+                {articles.length} artikel perlu direview
+              </span>
+            )}
           </div>
-        )}
+
+          {/* Article list */}
+          {articles.length === 0 ? (
+            <EmptyState />
+          ) : (
+            <>
+              <div className="flex flex-col gap-3">
+                {paginatedArticles.map((article) => (
+                  <button
+                    key={article.id}
+                    onClick={() => { setSelectedId(article.id); setForm(INITIAL_FORM); }}
+                    className="text-left px-5 py-4 rounded-xl border border-[#e9eaeb] bg-white hover:border-[#d5d7da] hover:shadow-[0px_1px_3px_0px_rgba(10,13,18,0.08)] transition-all"
+                  >
+                    <p className="text-sm font-semibold leading-5 text-[#181d27]">{article.judul}</p>
+                    <p className="text-xs text-[#717680] mt-1">{article.sumber} · {article.tanggal}</p>
+                    {snippets[article.url] ? (
+                      <p className="text-sm text-[#535862] leading-6 mt-2">{snippets[article.url]}</p>
+                    ) : snippetsLoading ? (
+                      <div className="mt-2 space-y-1.5">
+                        <div className="h-3 bg-[#f0f0f0] rounded animate-pulse w-full" />
+                        <div className="h-3 bg-[#f0f0f0] rounded animate-pulse w-3/4" />
+                      </div>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+
+              {/* Pagination */}
+              <div className="flex items-center justify-between border-t border-[#e9eaeb] pt-4">
+                <button
+                  disabled={currentPage <= 1}
+                  onClick={() => setCurrentPage((p) => p - 1)}
+                  className="px-4 py-2 rounded-lg border border-[#e9eaeb] bg-white text-sm font-semibold text-[#414651] hover:bg-[#f9fafb] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]"
+                >
+                  Previous
+                </button>
+                <p className="text-sm font-medium text-[#414651]">Page {currentPage} of {totalPages}</p>
+                <button
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setCurrentPage((p) => p + 1)}
+                  className="px-4 py-2 rounded-lg border border-[#e9eaeb] bg-white text-sm font-semibold text-[#414651] hover:bg-[#f9fafb] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]"
+                >
+                  Next
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Modal */}
@@ -316,6 +343,36 @@ export default function ReviewQueueDetailPage() {
                       </div>
                     ) : (
                       <input className={inputClass} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} placeholder={label} />
+                    )}
+                    {key === "sentimen" && (aiLoading || aiSuggestion) && (
+                      <div className="rounded-lg border border-[#e9eaeb] bg-[#fafafa] px-3 py-2 flex flex-col gap-1.5">
+                        {aiLoading ? (
+                          <div className="flex items-center gap-1.5 text-xs text-[#717680]">
+                            <svg className="animate-spin w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none">
+                              <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={3} strokeOpacity={0.25} />
+                              <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth={3} strokeLinecap="round" />
+                            </svg>
+                            Menganalisis sentimen dengan AI...
+                          </div>
+                        ) : aiSuggestion ? (
+                          <>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs font-semibold text-[#6941c6] bg-[#f4f3ff] border border-[#d9d6fe] px-2 py-0.5 rounded-full">AI Suggestion</span>
+                              <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${
+                                aiSuggestion.sentimen === "Positif" ? "bg-[#ecfdf3] border-[#a9efc5] text-[#027a48]" :
+                                aiSuggestion.sentimen === "Negatif" ? "bg-[#fef3f2] border-[#fecdca] text-[#b42318]" :
+                                "bg-[#f8f9fc] border-[#d5d7da] text-[#535862]"
+                              }`}>{aiSuggestion.sentimen}</span>
+                              {aiSuggestion.confidence != null && (
+                                <span className="text-xs text-[#717680]">{aiSuggestion.confidence}% confidence</span>
+                              )}
+                            </div>
+                            {aiSuggestion.alasan && (
+                              <p className="text-xs text-[#535862] leading-5">{aiSuggestion.alasan}</p>
+                            )}
+                          </>
+                        ) : null}
+                      </div>
                     )}
                   </div>
                 ))}
