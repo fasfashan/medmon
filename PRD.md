@@ -1,7 +1,9 @@
 # PRD — Media Monitoring Platform
 **Versi:** 1.0  
 **Tanggal:** April 2026  
-**Status:** Draft
+**Status:** Draft — Prototype
+
+> **Catatan Prototype:** Dokumen ini mendeskripsikan fitur sebagaimana berjalan di versi prototype saat ini. Bagian yang masih dilakukan secara manual di prototype (dan akan diotomatisasi di versi production) ditandai dengan label **[PROTOTYPE]**.
 
 ---
 
@@ -208,9 +210,13 @@ Memilih modul mana saja yang aktif untuk proyek ini. Secara default semua modul 
 
 Setelah masuk ke sebuah proyek, pengguna melihat detail lengkap dan dapat mengelola konfigurasi proyek tersebut.
 
-#### Panel Scraping (Demo)
+#### Panel Scraping **[PROTOTYPE]**
 
-Di bagian paling atas halaman detail proyek, terdapat panel untuk menjalankan scraping secara manual (untuk keperluan demonstrasi). Pengguna memasukkan keyword dan memulai proses pengambilan artikel dari Google News. Hasil scraping langsung masuk ke review queue proyek ini.
+Di bagian paling atas halaman detail proyek, terdapat panel untuk menjalankan scraping secara manual. Pengguna memasukkan keyword dan menekan tombol **"Mulai Scraping"** untuk memulai proses pengambilan artikel dari Google News RSS Feed.
+
+Hasil scraping langsung masuk ke review queue proyek ini, dengan batas maksimal **10 artikel per sesi scraping** (dibatasi untuk menjaga performa selama prototype).
+
+> **[PROTOTYPE]** Proses ini dipicu secara manual via tombol. Di versi production, crawler akan berjalan secara terjadwal otomatis (misalnya setiap jam) menggunakan scheduler di server — tidak memerlukan interaksi manual.
 
 #### Kartu Statistik
 
@@ -398,6 +404,7 @@ Ini adalah halaman kerja utama analis. Di sinilah proses review artikel berlangs
 
 Artikel yang menunggu review ditampilkan dalam daftar dengan informasi:
 - Judul artikel
+- Badge sentimen AI (jika sudah dianalisis): **Positif** (hijau), **Negatif** (merah), **Netral** (abu)
 - Nama media + waktu terbit (relatif, misal "3 jam lalu")
 - Cuplikan isi artikel (snippet) yang dimuat otomatis
 
@@ -434,6 +441,21 @@ Analis mengisi form ini untuk memberi label pada artikel sebelum memutuskan appr
 | **Spokesperson** | Teks bebas (wajib) | Nama tokoh/juru bicara yang dikutip |
 
 Kategori yang dipilih di sini menentukan di tab mana artikel akan muncul di modul Artikel.
+
+---
+
+**Analisis Sentimen AI [PROTOTYPE]**
+
+Di bawah dropdown Sentimen, terdapat tombol **"Analisis dengan AI"**. Ketika diklik, sistem mengirimkan judul dan isi artikel beserta nama proyek (sebagai subjek yang dimonitor) ke model AI (Gemini) untuk menganalisis sentimen secara otomatis.
+
+Hasil yang dikembalikan AI:
+- **Sentimen** — Positif, Negatif, atau Netral (khusus terhadap subjek proyek, bukan sentimen artikel secara umum)
+- **Confidence** — Tingkat keyakinan model dalam persen (0–100)
+- **Alasan** — Satu kalimat penjelasan mengapa sentimen tersebut dipilih
+
+Hasil AI ditampilkan sebagai saran (*AI Suggestion*) di bawah tombol. Dropdown Sentimen otomatis ter-prefill mengikuti saran AI, namun analis tetap bisa mengubahnya secara manual sebelum approve.
+
+> **[PROTOTYPE]** Analisis AI dipicu secara manual via tombol per artikel. Di versi production, analisis sentimen akan berjalan otomatis di background server segera setelah artikel masuk ke review queue — tanpa perlu interaksi manual dari analis. Analis cukup melihat hasilnya dan melakukan override jika perlu.
 
 ---
 
@@ -476,14 +498,18 @@ Proyek dibuat
     │
     ├── Import data historis (Excel) → langsung masuk Artikel
     │
-    └── Crawler otomatis berjalan
+    └── Crawler berjalan [PROTOTYPE: manual trigger | PRODUCTION: otomatis terjadwal]
             │
             ▼
         Artikel masuk Review Queue
             │
+            ├── Analisis sentimen AI [PROTOTYPE: manual trigger per artikel | PRODUCTION: otomatis di background]
+            │
             ├── Analis buka Review Queue
             │       │
-            │       ├── Baca artikel + isi form klasifikasi
+            │       ├── Baca artikel + lihat saran sentimen AI
+            │       │
+            │       ├── Isi/override form klasifikasi
             │       │
             │       ├── Approve → masuk Artikel (sesuai kategori)
             │       │
