@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import * as XLSX from "xlsx";
+import TagInput from "@/components/TagInput";
 
 const STEPS = [
   { number: 1, label: "Info dasar" },
@@ -385,21 +386,23 @@ function Step2({ importData, onImport }) {
 }
 
 function Step3({ form, onChange }) {
+  const keywords = form.keywords || [];
   return (
     <div className="flex flex-col gap-6 p-8">
       <div>
         <p className="text-sm font-semibold text-[#181d27]">Keyword & crawler</p>
         <p className="text-sm text-[#535862] mt-0.5">Tentukan kata kunci yang akan dipantau crawler.</p>
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <label className="text-sm font-medium text-[#181d27]">Keywords</label>
-        <textarea
-          className="w-full border border-[#d5d7da] rounded-lg px-3.5 py-2.5 text-sm placeholder:text-[#717680] outline-none focus:border-[#f97587] transition-colors bg-white shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)] resize-none h-28"
-          placeholder="Pisahkan keyword dengan koma. Contoh: BEI, IDX, bursa efek"
-          value={form.keywordsRaw || ""}
-          onChange={(e) => onChange({ ...form, keywordsRaw: e.target.value })}
+        <TagInput
+          tags={keywords}
+          onChange={(tags) => onChange({ ...form, keywords: tags })}
+          placeholder="Ketik keyword lalu Enter..."
         />
-        <p className="text-sm text-[#717680]">Pisahkan dengan koma untuk multiple keyword.</p>
+        <p className="text-sm text-[#717680]">
+          Tekan <kbd className="bg-[#f3f4f6] px-1.5 py-0.5 rounded text-[11px] font-mono">Enter</kbd> atau <kbd className="bg-[#f3f4f6] px-1.5 py-0.5 rounded text-[11px] font-mono">,</kbd> untuk tambah keyword.
+        </p>
       </div>
     </div>
   );
@@ -430,7 +433,7 @@ const INITIAL_FORM = {
   deskripsi: "",
   bahasa: "id",
   tanggalMulai: new Date().toISOString().split("T")[0],
-  keywordsRaw: "",
+  keywords: [],
 };
 
 export default function TambahProyekWizard({ onClose, onSave }) {
@@ -443,11 +446,7 @@ export default function TambahProyekWizard({ onClose, onSave }) {
 
   function handleLanjut() {
     if (isLast) {
-      const keywords = (form.keywordsRaw || "")
-        .split(",")
-        .map((k) => k.trim())
-        .filter(Boolean);
-      onSave(form, keywords, importData?.articles || []);
+      onSave(form, form.keywords || [], importData?.articles || []);
     } else {
       setStep((s) => s + 1);
     }

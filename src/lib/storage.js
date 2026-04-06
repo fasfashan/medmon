@@ -94,6 +94,32 @@ export const storage = {
 
   getDashboardStats: () => mockDashboardStats,
 
+  // Per-project keywords
+  getKeywords: (projectId) => {
+    if (typeof window === "undefined") return [];
+    const stored = localStorage.getItem(`mm_keywords_${projectId}`);
+    if (stored) return JSON.parse(stored);
+    // Seed from project's keywords string array
+    const projects = storage.getProyek();
+    const project = projects.find((p) => String(p.id) === String(projectId));
+    if (project?.keywords?.length) {
+      const seeded = project.keywords.map((kw, i) => ({
+        id: i + 1,
+        keyword: kw,
+        tipe: "Exact",
+        artikel30: 0,
+        status: "aktif",
+      }));
+      localStorage.setItem(`mm_keywords_${projectId}`, JSON.stringify(seeded));
+      return seeded;
+    }
+    return [];
+  },
+  setKeywords: (projectId, keywords) => {
+    if (typeof window === "undefined") return;
+    localStorage.setItem(`mm_keywords_${projectId}`, JSON.stringify(keywords));
+  },
+
   // Per-project scrape results
   getScrapeResults: (projectId) => {
     if (typeof window === "undefined") return [];
@@ -123,7 +149,7 @@ export const storage = {
     // Also clear scrape results and approved articles
     if (typeof window !== "undefined") {
       Object.keys(localStorage)
-        .filter((k) => k.startsWith("mm_scrape_") || k.startsWith("mm_approved_"))
+        .filter((k) => k.startsWith("mm_scrape_") || k.startsWith("mm_approved_") || k.startsWith("mm_keywords_"))
         .forEach((k) => localStorage.removeItem(k));
     }
   },

@@ -42,6 +42,18 @@ export default function ProyekPage() {
     setProyek(updated);
     storage.setProyek(updated);
 
+    // Persist keywords as objects
+    if (keywords?.length > 0) {
+      const kwObjects = keywords.map((kw, i) => ({
+        id: i + 1,
+        keyword: kw,
+        tipe: "Exact",
+        artikel30: 0,
+        status: "aktif",
+      }));
+      storage.setKeywords(id, kwObjects);
+    }
+
     // Persist imported articles as approved articles for this project
     if (importedArticles?.length > 0) {
       importedArticles.forEach((article) => {

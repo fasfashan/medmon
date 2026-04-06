@@ -6,14 +6,6 @@ import { useParams } from "next/navigation";
 import { storage } from "@/lib/storage";
 import ScrapingPanel from "@/components/ScrapingPanel";
 
-/* ── Mock detail data ─────────────────────────────────── */
-const MOCK_KEYWORDS = [
-  { id: 1, keyword: '"Sucor AM"', tipe: "Exact", artikel30: 284, status: "aktif" },
-  { id: 2, keyword: '"Sucor Asset Management"', tipe: "Exact", artikel30: 198, status: "aktif" },
-  { id: 3, keyword: "reksa dana syariah", tipe: "Broad", artikel30: 421, status: "paused" },
-  { id: 4, keyword: '"NAB Sucor"', tipe: "Exact", artikel30: 87, status: "aktif" },
-  { id: 5, keyword: "investasi reksa dana", tipe: "Broad", artikel30: 312, status: "aktif" },
-];
 
 const MOCK_USERS = [
   { id: 1, nama: "Trisno Juliantoro", initials: "TR", username: "trisno.j", role: "Admin klien", color: "#f97587" },
@@ -49,14 +41,6 @@ function StatusBadge({ status }) {
   );
 }
 
-function TypeBadge({ tipe }) {
-  const isExact = tipe === "Exact";
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${isExact ? "bg-[#eff8ff] text-[#175cd3]" : "bg-[#f4f3ff] text-[#5925dc]"}`}>
-      {tipe}
-    </span>
-  );
-}
 
 function RoleBadge({ role }) {
   const isAdmin = role.toLowerCase().includes("admin");
@@ -136,93 +120,97 @@ export default function ProyekDetailPage() {
   return (
     <div className="flex flex-col min-h-full">
       {/* Scraping panel — above header */}
-      <div className="bg-[#F8F8F8] px-8 py-4 border-b border-[#e9eaeb]">
-        <ScrapingPanel onResults={handleScrapingResults} />
+      <div className="bg-[#F8F8F8] px-8 py-4 ">
+        <div className="max-w-5xl mx-auto">
+          <ScrapingPanel onResults={handleScrapingResults} />
+        </div>
       </div>
 
       {/* Header */}
-      <div className="bg-white border-b border-[#e9eaeb] px-8 py-5 flex flex-col gap-5">
-        {/* Breadcrumb + actions */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm">
-            <Link href="/proyek" className="text-[#f97587] hover:underline font-medium">Proyek</Link>
-            <span className="text-[#a4a7ae]">/</span>
-            <span className="font-semibold text-[#181d27]">{project.nama}</span>
-            <StatusBadge status={isLive ? "live" : "nonaktif"} />
+      <div className=" px-8 py- border-[#e9eaeb]">
+        <div className="max-w-5xl shad mx-auto px-8 py-5 rounded-lg border border-[#e9eaeb] bg-white flex flex-col gap-5">
+          {/* Breadcrumb + actions */}
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-sm">
+              <Link href="/proyek" className="text-[#f97587] hover:underline font-medium">Proyek</Link>
+              <span className="text-[#a4a7ae]">/</span>
+              <span className="font-semibold text-[#181d27]">{project.nama}</span>
+              <StatusBadge status={isLive ? "live" : "nonaktif"} />
+            </div>
+            <div className="flex items-center gap-2">
+              <button className="px-4 py-2 rounded-lg border border-[#d5d7da] bg-white text-sm font-semibold text-[#414651] hover:bg-[#f9fafb] transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)] flex items-center gap-2">
+                <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4">
+                  <rect x="2" y="3" width="4" height="10" rx="1" stroke="currentColor" strokeWidth={1.5} />
+                  <rect x="10" y="3" width="4" height="10" rx="1" stroke="currentColor" strokeWidth={1.5} />
+                </svg>
+                Pause crawler
+              </button>
+              <button className="px-4 py-2 rounded-lg border border-[#d5d7da] bg-white text-sm font-semibold text-[#414651] hover:bg-[#f9fafb] transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]">
+                Edit project
+              </button>
+              <button className="px-4 py-2 rounded-lg border border-[#fecdca] bg-white text-sm font-semibold text-[#b42318] hover:bg-[#fef3f2] transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]">
+                Hapus
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button className="px-4 py-2 rounded-lg border border-[#d5d7da] bg-white text-sm font-semibold text-[#414651] hover:bg-[#f9fafb] transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)] flex items-center gap-2">
-              <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4">
-                <rect x="2" y="3" width="4" height="10" rx="1" stroke="currentColor" strokeWidth={1.5} />
-                <rect x="10" y="3" width="4" height="10" rx="1" stroke="currentColor" strokeWidth={1.5} />
-              </svg>
-              Pause crawler
-            </button>
-            <button className="px-4 py-2 rounded-lg border border-[#d5d7da] bg-white text-sm font-semibold text-[#414651] hover:bg-[#f9fafb] transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]">
-              Edit project
-            </button>
-            <button className="px-4 py-2 rounded-lg border border-[#fecdca] bg-white text-sm font-semibold text-[#b42318] hover:bg-[#fef3f2] transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]">
-              Hapus
-            </button>
+
+          {/* Stats cards */}
+          <div className="grid grid-cols-3 gap-4">
+            {[
+              { label: "Total artikel", value: project.jumlahArtikel?.toLocaleString("id-ID") || "0" },
+              { label: "Artikel hari ini", value: "12" },
+              { label: "Review queue", value: String(reviewCount), highlight: reviewCount > 0, href: `/review-queue/${params.id}` },
+            ].map((stat) => {
+              const inner = (
+                <>
+                  <p className="text-xs text-[#535862] mb-1">{stat.label}</p>
+                  <p className={`text-2xl font-bold ${stat.highlight ? "text-[#b42318]" : "text-[#181d27]"}`}>
+                    {stat.value}
+                  </p>
+                </>
+              );
+              return stat.href ? (
+                <Link
+                  key={stat.label}
+                  href={stat.href}
+                  className={`rounded-xl px-5 py-4 transition-colors ${stat.highlight ? "border-2 border-[#b42318]/30 bg-[#fef3f2] hover:bg-[#fee4e2]" : "bg-[#f9fafb] border border-[#e9eaeb] hover:bg-[#f0f1f3]"}`}
+                >
+                  {inner}
+                </Link>
+              ) : (
+                <div
+                  key={stat.label}
+                  className={`rounded-xl px-5 py-4 ${stat.highlight ? "border-2 border-[#b42318]/30 bg-[#fef3f2]" : "bg-[#f9fafb] border border-[#e9eaeb]"}`}
+                >
+                  {inner}
+                </div>
+              );
+            })}
           </div>
-        </div>
 
-        {/* Stats cards */}
-        <div className="grid grid-cols-3 gap-4">
-          {[
-            { label: "Total artikel", value: project.jumlahArtikel?.toLocaleString("id-ID") || "0" },
-            { label: "Artikel hari ini", value: "12" },
-            { label: "Review queue", value: String(reviewCount), highlight: reviewCount > 0, href: `/review-queue/${params.id}` },
-          ].map((stat) => {
-            const inner = (
-              <>
-                <p className="text-xs text-[#535862] mb-1">{stat.label}</p>
-                <p className={`text-2xl font-bold ${stat.highlight ? "text-[#b42318]" : "text-[#181d27]"}`}>
-                  {stat.value}
-                </p>
-              </>
-            );
-            return stat.href ? (
-              <Link
-                key={stat.label}
-                href={stat.href}
-                className={`rounded-xl px-5 py-4 transition-colors ${stat.highlight ? "border-2 border-[#b42318]/30 bg-[#fef3f2] hover:bg-[#fee4e2]" : "bg-[#f9fafb] border border-[#e9eaeb] hover:bg-[#f0f1f3]"}`}
+          {/* Tabs */}
+          <div className="flex gap-0 border-b border-[#e9eaeb] -mb-5 -mx-8 px-8">
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className={`px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
+                  activeTab === tab.key
+                    ? "border-[#f97587] text-[#f97587]"
+                    : "border-transparent text-[#535862] hover:text-[#181d27]"
+                }`}
               >
-                {inner}
-              </Link>
-            ) : (
-              <div
-                key={stat.label}
-                className={`rounded-xl px-5 py-4 ${stat.highlight ? "border-2 border-[#b42318]/30 bg-[#fef3f2]" : "bg-[#f9fafb] border border-[#e9eaeb]"}`}
-              >
-                {inner}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-0 border-b border-[#e9eaeb] -mb-5 -mx-8 px-8">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
-                activeTab === tab.key
-                  ? "border-[#f97587] text-[#f97587]"
-                  : "border-transparent text-[#535862] hover:text-[#181d27]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Tab content */}
       <div className="flex-1 bg-[#f8f8f8] overflow-y-auto">
         <div className="max-w-5xl mx-auto px-8 py-6">
-          {activeTab === "keyword" && <KeywordTab />}
+          {activeTab === "keyword" && <KeywordTab projectId={params.id} />}
           {activeTab === "user" && <UserTab />}
           {activeTab === "crawler-log" && <CrawlerLogTab filter={logFilter} setFilter={setLogFilter} />}
         </div>
@@ -232,12 +220,98 @@ export default function ProyekDetailPage() {
 }
 
 /* ── Tab: Keyword ─────────────────────────────────────── */
-function KeywordTab() {
+function KeywordModal({ title, kwValue, statusValue, onKwChange, onStatusChange, onConfirm, onCancel, confirmLabel }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onCancel}>
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-sm mx-4 p-6 flex flex-col gap-4" onClick={(e) => e.stopPropagation()}>
+        <p className="text-base font-semibold text-[#181d27]">{title}</p>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-medium text-[#181d27]">Keyword</label>
+          <input
+            autoFocus
+            className="w-full border border-[#d5d7da] rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-[#f97587] transition-colors"
+            placeholder='Contoh: "BEI" atau bursa efek'
+            value={kwValue}
+            onChange={(e) => onKwChange(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && onConfirm()}
+          />
+        </div>
+        {onStatusChange && (
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-[#181d27]">Status</label>
+            <div className="relative">
+              <select
+                value={statusValue}
+                onChange={(e) => onStatusChange(e.target.value)}
+                className="w-full border border-[#d5d7da] rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-[#f97587] transition-colors appearance-none bg-white"
+              >
+                <option value="aktif">Aktif</option>
+                <option value="paused">Tidak Aktif</option>
+              </select>
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#717680]">
+                <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4">
+                  <path d="M5 7.5l5 5 5-5" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </div>
+          </div>
+        )}
+        <div className="flex gap-3 pt-1">
+          <button onClick={onCancel} className="flex-1 py-2 rounded-lg border border-[#e9eaeb] text-sm font-semibold text-[#535862] hover:bg-[#f9fafb] transition-colors">
+            Batal
+          </button>
+          <button onClick={onConfirm} disabled={!kwValue.trim()} className="flex-1 py-2 rounded-lg bg-[#f97587] hover:bg-[#e55a6e] disabled:opacity-40 text-white text-sm font-semibold transition-colors">
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function KeywordTab({ projectId }) {
+  const [keywords, setKeywords] = useState([]);
+  const [showAdd, setShowAdd] = useState(false);
+  const [newKw, setNewKw] = useState("");
+  const [editTarget, setEditTarget] = useState(null); // { id, keyword, status }
+
+  useEffect(() => {
+    setKeywords(storage.getKeywords(projectId));
+  }, [projectId]);
+
+  function save(updated) {
+    storage.setKeywords(projectId, updated);
+    setKeywords(updated);
+  }
+
+  function handleAdd() {
+    const trimmed = newKw.trim();
+    if (!trimmed) return;
+    save([...keywords, { id: Date.now(), keyword: trimmed, artikel30: 0, status: "aktif" }]);
+    setNewKw("");
+    setShowAdd(false);
+  }
+
+  function handleEdit() {
+    if (!editTarget?.keyword.trim()) return;
+    save(keywords.map((k) => k.id === editTarget.id ? { ...k, keyword: editTarget.keyword, status: editTarget.status } : k));
+    setEditTarget(null);
+  }
+
+  function handleDelete(id) {
+    save(keywords.filter((k) => k.id !== id));
+  }
+
+  const aktifCount = keywords.filter((k) => k.status === "aktif").length;
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-[#181d27]">{MOCK_KEYWORDS.length} keyword aktif</p>
-        <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#d5d7da] bg-white text-sm font-semibold text-[#414651] hover:bg-[#f9fafb] transition-colors shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]">
+        <p className="text-sm font-medium text-[#181d27]">{aktifCount} keyword aktif</p>
+        <button
+          onClick={() => setShowAdd(true)}
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#d5d7da] bg-white text-sm font-semibold text-[#414651] hover:bg-[#f9fafb] transition-colors "
+        >
           <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4">
             <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" />
           </svg>
@@ -249,26 +323,78 @@ function KeywordTab() {
         <table className="w-full">
           <thead>
             <tr className="border-b border-[#e9eaeb]">
-              {["Keyword", "Tipe", "Artikel (30 hr)", "Status"].map((h) => (
-                <th key={h} className="px-6 py-3 text-left text-xs font-medium text-[#535862]">{h}</th>
+              {["Keyword", "Artikel (30 hr)", "Status", ""].map((h, i) => (
+                <th key={i} className="px-6 py-3 text-left text-xs font-medium text-[#535862]">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {MOCK_KEYWORDS.map((kw, i) => (
-              <tr key={kw.id} className={`border-b border-[#e9eaeb] last:border-0 ${i % 2 === 0 ? "bg-[#fafafa]" : "bg-white"}`}>
-                <td className="px-6 py-3.5 text-sm font-semibold text-[#181d27]">{kw.keyword}</td>
-                <td className="px-6 py-3.5"><TypeBadge tipe={kw.tipe} /></td>
-                <td className="px-6 py-3.5 text-sm text-[#535862]">{kw.artikel30.toLocaleString("id-ID")}</td>
-                <td className="px-6 py-3.5"><StatusBadge status={kw.status} /></td>
+            {keywords.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="px-6 py-10 text-center text-sm text-[#717680]">
+                  Belum ada keyword. Tambahkan keyword untuk mulai monitoring.
+                </td>
               </tr>
-            ))}
+            ) : (
+              keywords.map((kw, i) => (
+                <tr key={kw.id} className={`border-b border-[#e9eaeb] last:border-0 ${i % 2 === 0 ? "bg-[#fafafa]" : "bg-white"}`}>
+                  <td className="px-6 py-3.5 text-sm font-semibold text-[#181d27]">{kw.keyword}</td>
+                  <td className="px-6 py-3.5 text-sm text-[#535862]">{kw.artikel30.toLocaleString("id-ID")}</td>
+                  <td className="px-6 py-3.5"><StatusBadge status={kw.status} /></td>
+                  <td className="px-6 py-3.5">
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => setEditTarget({ id: kw.id, keyword: kw.keyword, status: kw.status })}
+                        className="p-1.5 rounded hover:bg-[#f3f4f6] text-[#a4a7ae] hover:text-[#414651] transition-colors"
+                      >
+                        <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4">
+                          <path d="M11.333 2A1.886 1.886 0 0114 4.667L5.333 13.333 1.333 14.333l1-4L11.333 2z" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                      <button
+                        onClick={() => handleDelete(kw.id)}
+                        className="p-1.5 rounded hover:bg-[#fef3f2] text-[#a4a7ae] hover:text-[#b42318] transition-colors"
+                      >
+                        <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4">
+                          <path d="M2 4h12M5.333 4V2.667a1.333 1.333 0 011.334-1.334h2.666a1.333 1.333 0 011.334 1.334V4m2 0v9.333a1.333 1.333 0 01-1.334 1.334H4.667a1.333 1.333 0 01-1.334-1.334V4h9.334z" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
+
+      {showAdd && (
+        <KeywordModal
+          title="Tambah Keyword"
+          kwValue={newKw}
+          onKwChange={setNewKw}
+          onConfirm={handleAdd}
+          onCancel={() => { setShowAdd(false); setNewKw(""); }}
+          confirmLabel="Tambah"
+        />
+      )}
+
+      {editTarget && (
+        <KeywordModal
+          title="Edit Keyword"
+          kwValue={editTarget.keyword}
+          statusValue={editTarget.status}
+          onKwChange={(v) => setEditTarget({ ...editTarget, keyword: v })}
+          onStatusChange={(v) => setEditTarget({ ...editTarget, status: v })}
+          onConfirm={handleEdit}
+          onCancel={() => setEditTarget(null)}
+          confirmLabel="Simpan"
+        />
+      )}
     </div>
   );
 }
+
 
 /* ── Tab: User ────────────────────────────────────────── */
 function UserTab() {

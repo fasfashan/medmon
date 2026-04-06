@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { storage } from "@/lib/storage";
-
+import Image from "next/image";
 const mainNavItems = [
   {
     href: "/",
@@ -146,12 +146,8 @@ export default function Sidebar() {
       <div className="flex flex-col gap-6 pt-8">
         <div className="flex items-center gap-2 px-6">
           {/* Logo */}
-          <svg width="40" height="28" viewBox="0 0 40 28" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
-            <rect x="0" y="4" width="8" height="20" rx="4" fill="#F63D68" />
-            <rect x="12" y="0" width="8" height="28" rx="4" fill="#F63D68" opacity="0.7" />
-            <rect x="24" y="8" width="8" height="16" rx="4" fill="#F63D68" opacity="0.4" />
-          </svg>
-          <span className="text-base font-medium text-[#414651] whitespace-nowrap">Media Monitoring</span>
+         <Image src="/logo.svg" alt="Logo" width={32} height={32} className="w-8 h-8" />
+          <span className="text-lg font-semibold text-[#414651] whitespace-nowrap">Indigital PR</span>
         </div>
 
         {/* Main Navigation */}

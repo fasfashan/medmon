@@ -89,7 +89,7 @@ export async function POST(request) {
       allArticles.push(...articles);
 
       // Hard cap total artikel
-      if (allArticles.length >= 10) break;
+      if (allArticles.length >= 50) break;
     }
 
     if (allArticles.length === 0) {

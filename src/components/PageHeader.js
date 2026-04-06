@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const pageTitles = {
   "/": "Welcome back, Olivia!",
@@ -14,13 +15,20 @@ const pageTitles = {
   "/pengaturan": "Pengaturan",
 };
 
+// Pages that manage their own header
+const NO_HEADER_PREFIXES = ["/review-queue/", "/artikel/"];
+
 export default function PageHeader() {
   const pathname = usePathname();
+  const [dynamicTitle, setDynamicTitle] = useState("");
 
-  // Halaman dengan sub-header sendiri tidak perlu PageHeader
-  if (pathname.startsWith("/review-queue/")) return null;
+  useEffect(() => {
+    setDynamicTitle("");
+  }, [pathname]);
 
-  const title = pageTitles[pathname] ?? "Media Monitoring";
+  if (NO_HEADER_PREFIXES.some((p) => pathname.startsWith(p))) return null;
+
+  const title = dynamicTitle || pageTitles[pathname] || pageTitles["/proyek"];
 
   return (
     <header className="bg-white border-b border-[#e9eaeb] py-4 px-8 shrink-0">
