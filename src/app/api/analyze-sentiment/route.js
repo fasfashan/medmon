@@ -39,16 +39,19 @@ export async function POST(request) {
     });
 
     const prompt = `Subjek yang dimonitor: ${subjek}
+
 Judul artikel: ${judul}
+
 Isi artikel:
 ${konten}
 
-Kembalikan JSON dengan format:
+---
+
+Kembalikan HANYA JSON ini:
 {
   "sentimen": "Positif" | "Negatif" | "Netral",
-  "confidence": <angka 0-100>,
-  "alasan": "<maksimal 1 kalimat dalam Bahasa Indonesia>",
-  "subjek_disebutkan": true | false
+  "confidence": 0-100,
+  "alasan": "maksimal 1 kalimat dalam Bahasa Indonesia"
 }`;
 
     const result = await model.generateContent(prompt);
@@ -64,7 +67,6 @@ Kembalikan JSON dengan format:
       sentimen,
       confidence: typeof parsed.confidence === "number" ? parsed.confidence : null,
       alasan: parsed.alasan ?? null,
-      subjek_disebutkan: parsed.subjek_disebutkan ?? true,
     });
   } catch (err) {
     // JSON parse error dari response AI
