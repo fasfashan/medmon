@@ -140,26 +140,42 @@ export default function ReviewQueueDetailPage() {
     const stored = storage.getScrapeResults(params.id);
     if (stored.length > 0) {
       setArticles(stored);
-      // Fetch snippets progressively — each article updates state as soon as it's ready
       const urls = stored.map((a) => a.url).filter(Boolean);
-      if (urls.length > 0) {
-        setSnippetsLoading(true);
-        let completed = 0;
-        urls.forEach((url) => {
-          const article = stored.find((a) => a.url === url);
-          fetch("/api/fetch-snippets", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ urls: [url] }),
-          })
-            .then((r) => r.json())
-            .then((data) => {
-              if (data.snippets) {
-                setSnippets((prev) => ({ ...prev, ...data.snippets }));
-                // Chain: run sentiment analysis using snippet as context
-                const snippet = data.snippets[url];
-                if (snippet && article && nama) {
-                  setAiSentiments((prev) => ({ ...prev, [article.id]: "loading" }));
+      if (urls.length === 0) return;
+
+      setSnippetsLoading(true);
+      let completed = 0;
+
+      // Queue for sequential AI analysis (avoid hammering rate limit)
+      const aiQueue = [];
+      let aiRunning = false;
+
+      async function runAiQueue() {
+        if (aiRunning || aiQueue.length === 0) return;
+        aiRunning = true;
+        const task = aiQueue.shift();
+        await task();
+        // Small delay between requests to respect free-tier RPM limit
+        await new Promise((res) => setTimeout(res, 1200));
+        aiRunning = false;
+        runAiQueue();
+      }
+
+      urls.forEach((url) => {
+        const article = stored.find((a) => a.url === url);
+        fetch("/api/fetch-snippets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ urls: [url] }),
+        })
+          .then((r) => r.json())
+          .then((data) => {
+            if (data.snippets) {
+              setSnippets((prev) => ({ ...prev, ...data.snippets }));
+              const snippet = data.snippets[url];
+              if (snippet && article && nama) {
+                setAiSentiments((prev) => ({ ...prev, [article.id]: "loading" }));
+                aiQueue.push(() =>
                   fetch("/api/analyze-sentiment", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -172,14 +188,15 @@ export default function ReviewQueueDetailPage() {
                         [article.id]: aiData.error ? null : aiData,
                       }));
                     })
-                    .catch(() => { setAiSentiments((prev) => ({ ...prev, [article.id]: null })); });
-                }
+                    .catch(() => { setAiSentiments((prev) => ({ ...prev, [article.id]: null })); })
+                );
+                runAiQueue();
               }
-            })
-            .catch(() => {})
-            .finally(() => { completed++; if (completed === urls.length) setSnippetsLoading(false); });
-        });
-      }
+            }
+          })
+          .catch(() => {})
+          .finally(() => { completed++; if (completed === urls.length) setSnippetsLoading(false); });
+      });
     }
   }, [params.id]);
 

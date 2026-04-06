@@ -74,6 +74,13 @@ Kembalikan JSON dengan format:
         { status: 502 }
       );
     }
+    // Rate limit dari Gemini API
+    if (err.status === 429 || err.message?.includes("429") || err.message?.includes("quota")) {
+      return Response.json(
+        { error: "Rate limit Gemini API tercapai, coba beberapa saat lagi." },
+        { status: 429 }
+      );
+    }
     return Response.json(
       { error: err.message || "Terjadi kesalahan server." },
       { status: 500 }

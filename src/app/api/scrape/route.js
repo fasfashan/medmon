@@ -89,7 +89,7 @@ export async function POST(request) {
       allArticles.push(...articles);
 
       // Hard cap total artikel
-      if (allArticles.length >= 50) break;
+      if (allArticles.length >= 10) break;
     }
 
     if (allArticles.length === 0) {
@@ -99,7 +99,7 @@ export async function POST(request) {
       );
     }
 
-    return Response.json({ articles: allArticles.slice(0, 30) });
+    return Response.json({ articles: allArticles.slice(0, 10) });
   } catch (err) {
     return Response.json({ error: err.message || "Terjadi kesalahan server." }, { status: 500 });
   }
