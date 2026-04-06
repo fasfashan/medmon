@@ -62,7 +62,7 @@ export default function ReviewQueueDetailPage() {
 
   const selected = articles.find((a) => a.id === selectedId);
 
-  // Fetch full article content when article is selected; run AI as fallback if no background result
+  // Fetch full article content when article is selected (no auto AI — manual via button)
   useEffect(() => {
     setAiSuggestion(null);
     setAiLoading(false);
@@ -71,10 +71,6 @@ export default function ReviewQueueDetailPage() {
     setContentError(null);
     setContentLoading(true);
 
-    // Snapshot at effect-run time to avoid double-calling API
-    const hasResult = !!aiSentiments[selectedId] && aiSentiments[selectedId] !== "loading";
-    const inProgress = aiSentiments[selectedId] === "loading";
-
     fetch("/api/fetch-article", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -82,55 +78,40 @@ export default function ReviewQueueDetailPage() {
     })
       .then((r) => r.json())
       .then((data) => {
-        if (data.error) {
-          setContentError(data.error);
-        } else {
-          const content = data.content ?? "";
-          setArticleContent(content);
-
-          // Only run full-content AI if no background result exists yet
-          if (content && projectName && !hasResult && !inProgress) {
-            setAiSentiments((prev) => ({ ...prev, [selectedId]: "loading" }));
-            fetch("/api/analyze-sentiment", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ judul: selected.judul, konten: content, subjek: projectName }),
-            })
-              .then((r) => r.json())
-              .then((aiData) => {
-                setAiSentiments((prev) => ({
-                  ...prev,
-                  [selectedId]: aiData.error ? null : aiData,
-                }));
-              })
-              .catch(() => { setAiSentiments((prev) => ({ ...prev, [selectedId]: null })); })
-              .finally(() => setAiLoading(false));
-          }
-        }
+        if (data.error) setContentError(data.error);
+        else setArticleContent(data.content ?? "");
       })
       .catch(() => setContentError("Gagal mengambil konten artikel."))
       .finally(() => setContentLoading(false));
-  }, [selectedId, projectName]);
+  }, [selectedId]);
 
-  // Sync modal AI display whenever background analysis updates for the selected article
-  useEffect(() => {
-    if (!selectedId) return;
-    const data = aiSentiments[selectedId];
-    if (data && data !== "loading") {
-      setAiSuggestion(data);
-      setAiLoading(false);
-      const senMap = { Positif: "Positive", Negatif: "Negative", Netral: "Neutral" };
-      const mapped = senMap[data.sentimen];
-      // Only pre-fill if user hasn't changed the dropdown yet
-      if (mapped) setForm((prev) =>
-        prev.sentimen === INITIAL_FORM.sentimen ? { ...prev, sentimen: mapped } : prev
-      );
-    } else if (data === "loading") {
-      setAiLoading(true);
-    }
-  }, [aiSentiments, selectedId]);
+  function handleAnalyzeSentiment() {
+    if (!selected || !projectName) return;
+    const konten = articleContent || snippets[selected.url] || selected.judul;
+    setAiLoading(true);
+    setAiSuggestion(null);
+    fetch("/api/analyze-sentiment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ judul: selected.judul, konten, subjek: projectName }),
+    })
+      .then((r) => r.json())
+      .then((aiData) => {
+        if (!aiData.error) {
+          setAiSuggestion(aiData);
+          setAiSentiments((prev) => ({ ...prev, [selected.id]: aiData }));
+          const senMap = { Positif: "Positive", Negatif: "Negative", Netral: "Neutral" };
+          const mapped = senMap[aiData.sentimen];
+          if (mapped) setForm((prev) => ({ ...prev, sentimen: mapped }));
+        } else {
+          setAiSuggestion({ error: aiData.error });
+        }
+      })
+      .catch(() => setAiSuggestion({ error: "Gagal menghubungi AI." }))
+      .finally(() => setAiLoading(false));
+  }
 
-  // Load articles from storage on mount, fetch snippets, then run background sentiment analysis
+  // Load articles from storage on mount, fetch snippets only (AI analysis is manual via button)
   useEffect(() => {
     const proyek = storage.getProyek();
     const found = proyek.find((p) => String(p.id) === String(params.id));
@@ -145,55 +126,14 @@ export default function ReviewQueueDetailPage() {
 
       setSnippetsLoading(true);
       let completed = 0;
-
-      // Queue for sequential AI analysis (avoid hammering rate limit)
-      const aiQueue = [];
-      let aiRunning = false;
-
-      async function runAiQueue() {
-        if (aiRunning || aiQueue.length === 0) return;
-        aiRunning = true;
-        const task = aiQueue.shift();
-        await task();
-        // Small delay between requests to respect free-tier RPM limit
-        await new Promise((res) => setTimeout(res, 1200));
-        aiRunning = false;
-        runAiQueue();
-      }
-
       urls.forEach((url) => {
-        const article = stored.find((a) => a.url === url);
         fetch("/api/fetch-snippets", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ urls: [url] }),
         })
           .then((r) => r.json())
-          .then((data) => {
-            if (data.snippets) {
-              setSnippets((prev) => ({ ...prev, ...data.snippets }));
-              const snippet = data.snippets[url];
-              if (snippet && article && nama) {
-                setAiSentiments((prev) => ({ ...prev, [article.id]: "loading" }));
-                aiQueue.push(() =>
-                  fetch("/api/analyze-sentiment", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ judul: article.judul, konten: snippet, subjek: nama }),
-                  })
-                    .then((r) => r.json())
-                    .then((aiData) => {
-                      setAiSentiments((prev) => ({
-                        ...prev,
-                        [article.id]: aiData.error ? null : aiData,
-                      }));
-                    })
-                    .catch(() => { setAiSentiments((prev) => ({ ...prev, [article.id]: null })); })
-                );
-                runAiQueue();
-              }
-            }
-          })
+          .then((data) => { if (data.snippets) setSnippets((prev) => ({ ...prev, ...data.snippets })); })
           .catch(() => {})
           .finally(() => { completed++; if (completed === urls.length) setSnippetsLoading(false); });
       });
@@ -425,17 +365,31 @@ export default function ReviewQueueDetailPage() {
                     ) : (
                       <input className={inputClass} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} placeholder={label} />
                     )}
-                    {key === "sentimen" && (aiLoading || aiSuggestion) && (
-                      <div className="rounded-lg border border-[#e9eaeb] bg-[#fafafa] px-3 py-2 flex flex-col gap-1.5">
+                    {key === "sentimen" && (
+                      <button
+                        type="button"
+                        onClick={handleAnalyzeSentiment}
+                        disabled={aiLoading || contentLoading}
+                        className="flex items-center gap-1.5 text-xs font-medium text-[#6941c6] border border-[#d9d6fe] bg-[#f4f3ff] hover:bg-[#ede9fe] rounded-lg px-2.5 py-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-fit"
+                      >
                         {aiLoading ? (
-                          <div className="flex items-center gap-1.5 text-xs text-[#717680]">
-                            <svg className="animate-spin w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none">
-                              <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={3} strokeOpacity={0.25} />
-                              <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth={3} strokeLinecap="round" />
-                            </svg>
-                            Menganalisis sentimen dengan AI...
-                          </div>
-                        ) : aiSuggestion ? (
+                          <svg className="animate-spin w-3 h-3" viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={3} strokeOpacity={0.25} />
+                            <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth={3} strokeLinecap="round" />
+                          </svg>
+                        ) : (
+                          <svg viewBox="0 0 16 16" fill="none" className="w-3 h-3">
+                            <path d="M8 1v14M1 8h14" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" />
+                          </svg>
+                        )}
+                        {aiLoading ? "Menganalisis..." : "Analisis dengan AI"}
+                      </button>
+                    )}
+                    {key === "sentimen" && aiSuggestion && (
+                      <div className="rounded-lg border border-[#e9eaeb] bg-[#fafafa] px-3 py-2 flex flex-col gap-1.5">
+                        {aiSuggestion.error ? (
+                          <p className="text-xs text-[#b42318]">{aiSuggestion.error}</p>
+                        ) : (
                           <>
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-xs font-semibold text-[#6941c6] bg-[#f4f3ff] border border-[#d9d6fe] px-2 py-0.5 rounded-full">AI Suggestion</span>
@@ -452,7 +406,7 @@ export default function ReviewQueueDetailPage() {
                               <p className="text-xs text-[#535862] leading-5">{aiSuggestion.alasan}</p>
                             )}
                           </>
-                        ) : null}
+                        )}
                       </div>
                     )}
                   </div>
