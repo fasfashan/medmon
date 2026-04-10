@@ -120,6 +120,17 @@ export const storage = {
     localStorage.setItem(`mm_keywords_${projectId}`, JSON.stringify(keywords));
   },
 
+  // Per-project sosmed posts
+  getSosmedPosts: (projectId) => {
+    if (typeof window === "undefined") return [];
+    const stored = localStorage.getItem(`mm_sosmed_${projectId}`);
+    return stored ? JSON.parse(stored) : [];
+  },
+  setSosmedPosts: (projectId, data) => {
+    if (typeof window === "undefined") return;
+    localStorage.setItem(`mm_sosmed_${projectId}`, JSON.stringify(data));
+  },
+
   // Per-project scrape results
   getScrapeResults: (projectId) => {
     if (typeof window === "undefined") return [];

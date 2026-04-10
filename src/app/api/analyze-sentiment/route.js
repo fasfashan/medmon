@@ -2,12 +2,15 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const SYSTEM_INSTRUCTION = `Kamu adalah analis media monitoring profesional yang berpengalaman menganalisis pemberitaan media online Indonesia. Tugasmu adalah menganalisis sentimen sebuah artikel berita KHUSUS terhadap subjek yang disebutkan — bukan sentimen artikel secara umum atau topiknya.
 
+"Subjek yang dimonitor" adalah daftar keyword yang menjadi fokus pemantauan. Artikel relevan jika menyebut SALAH SATU keyword tersebut.
+
 Aturan penting:
-- Analisis hanya dari perspektif subjek yang dimonitor
-- Abaikan sentimen terhadap pihak lain yang disebutkan dalam artikel
+- Analisis sentimen hanya dari perspektif keyword yang disebutkan dalam artikel
+- Jika beberapa keyword disebutkan, fokus pada yang paling dominan dibahas
+- Abaikan sentimen terhadap pihak lain yang tidak termasuk keyword
 - Perhatikan nuansa bahasa Indonesia: "dipertanyakan", "menuai polemik", "menjadi sorotan" cenderung Negatif meskipun tidak eksplisit
 - Bedakan antara subjek yang MELAKUKAN sesuatu vs subjek yang TERDAMPAK sesuatu
-- Jika subjek tidak disebutkan secara signifikan, kembalikan sentimen Netral
+- Jika tidak satu pun keyword disebutkan secara signifikan dalam artikel, kembalikan sentimen Netral
 - Kembalikan response HANYA dalam format JSON, tanpa teks tambahan apapun`;
 
 export async function POST(request) {
@@ -31,7 +34,7 @@ export async function POST(request) {
 
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-2.5-flash-lite",
       systemInstruction: SYSTEM_INSTRUCTION,
       generationConfig: {
         responseMimeType: "application/json",

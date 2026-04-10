@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Media Monitoring Platform — Indigital PR</title>
+<style>
+  :root {
+    --pink: #f97587;
+    --pink-dark: #e55a6e;
+    --pink-light: #fff0f2;
+    --text-dark: #181d27;
+    --text-mid: #414651;
+    --text-light: #717680;
+    --border: #e9eaeb;
+    --bg: #f9fafb;
+    --green: #027a48;
+    --green-bg: #ecfdf3;
+    --red: #b42318;
+    --red-bg: #fef3f2;
+    --neutral-bg: #f0f0f0;
+    --neutral-text: #535862;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f0f10;
+    color: var(--text-dark);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Slide container ── */
+  .deck {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 48px 64px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(40px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    background: #ffffff;
+    margin: 20px;
+    border-radius: 20px;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateX(0);
+  }
+  .slide.prev {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+
+  /* ── Controls ── */
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 28px;
+    background: #1a1a1c;
+    flex-shrink: 0;
+  }
+  .controls-left { display: flex; align-items: center; gap: 12px; }
+  .controls-right { display: flex; align-items: center; gap: 8px; }
+
+  .btn-nav {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    border: 1px solid #333;
+    background: #252527;
+    color: #ccc;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, color 0.15s;
+    font-size: 14px;
+  }
+  .btn-nav:hover { background: var(--pink); color: white; border-color: var(--pink); }
+  .btn-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .progress-bar {
+    width: 160px; height: 4px;
+    background: #333;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--pink);
+    border-radius: 99px;
+    transition: width 0.3s ease;
+  }
+  .slide-counter {
+    font-size: 12px;
+    color: #888;
+    white-space: nowrap;
+  }
+
+  .deck-title {
+    font-size: 11px;
+    color: #666;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* ── Typography ── */
+  .label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--pink);
+    margin-bottom: 12px;
+  }
+  h1 { font-size: 48px; font-weight: 700; line-height: 1.1; color: var(--text-dark); }
+  h2 { font-size: 32px; font-weight: 700; line-height: 1.2; color: var(--text-dark); }
+  h3 { font-size: 20px; font-weight: 600; color: var(--text-dark); }
+  p { font-size: 16px; line-height: 1.65; color: var(--text-mid); }
+  .lead { font-size: 20px; line-height: 1.6; color: var(--text-mid); }
+  .muted { color: var(--text-light); }
+
+  /* ── Layout helpers ── */
+  .content { width: 100%; max-width: 900px; }
+  .col-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .col-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+  .col-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .gap-sm { display: flex; flex-direction: column; gap: 12px; }
+  .gap-md { display: flex; flex-direction: column; gap: 20px; }
+  .gap-lg { display: flex; flex-direction: column; gap: 32px; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card-pink {
+    background: var(--pink-light);
+    border: 1px solid #fecdca;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card-green {
+    background: var(--green-bg);
+    border: 1px solid #abefc6;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .stat-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .stat-card .stat-num { font-size: 36px; font-weight: 700; color: var(--text-dark); }
+  .stat-card .stat-label { font-size: 12px; color: var(--text-light); margin-top: 4px; }
+
+  /* ── Badge ── */
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .badge-pink { background: var(--pink-light); color: var(--pink-dark); }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-red { background: var(--red-bg); color: var(--red); }
+  .badge-gray { background: var(--neutral-bg); color: var(--neutral-text); }
+
+  /* ── Module icon card ── */
+  .mod-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .mod-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    background: var(--pink-light);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .mod-card h4 { font-size: 14px; font-weight: 600; color: var(--text-dark); }
+  .mod-card p { font-size: 12px; color: var(--text-light); line-height: 1.5; }
+
+  /* ── Flow chart ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+  }
+  .flow-step {
+    flex: 1;
+    text-align: center;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-mid);
+    position: relative;
+  }
+  .flow-step.active-step {
+    background: var(--pink-light);
+    border-color: var(--pink);
+    color: var(--pink-dark);
+    font-weight: 600;
+  }
+  .flow-arrow {
+    font-size: 16px;
+    color: #ccc;
+    padding: 0 6px;
+    flex-shrink: 0;
+  }
+
+  /* ── Feature list ── */
+  .feat-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .feat-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 15px;
+    color: var(--text-mid);
+    line-height: 1.5;
+  }
+  .feat-list li::before {
+    content: '';
+    width: 6px; height: 6px;
+    min-width: 6px;
+    background: var(--pink);
+    border-radius: 50%;
+    margin-top: 7px;
+  }
+
+  /* ── Timeline / roadmap ── */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tl-item {
+    display: flex;
+    gap: 20px;
+    padding-bottom: 20px;
+    position: relative;
+  }
+  .tl-item:last-child { padding-bottom: 0; }
+  .tl-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 32px;
+    flex-shrink: 0;
+  }
+  .tl-dot {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .tl-dot.pink { background: var(--pink-light); }
+  .tl-dot.green { background: var(--green-bg); }
+  .tl-line {
+    width: 2px;
+    flex: 1;
+    background: var(--border);
+    margin: 4px 0;
+  }
+  .tl-content { padding-top: 4px; }
+  .tl-content h4 { font-size: 15px; font-weight: 600; color: var(--text-dark); margin-bottom: 4px; }
+  .tl-content p { font-size: 13px; color: var(--text-light); }
+
+  /* ── Cover slide ── */
+  .cover-logo {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--pink);
+    margin-bottom: 32px;
+  }
+  .cover-title { font-size: 52px; font-weight: 800; color: var(--text-dark); line-height: 1.1; margin-bottom: 16px; }
+  .cover-sub { font-size: 20px; color: var(--text-light); margin-bottom: 40px; }
+  .cover-meta { display: flex; gap: 16px; flex-wrap: wrap; }
+
+  /* ── Divider ── */
+  .divider { width: 48px; height: 3px; background: var(--pink); border-radius: 99px; margin: 16px 0; }
+
+  /* ── Pink accent header cards ── */
+  .header-card {
+    background: linear-gradient(135deg, var(--pink) 0%, var(--pink-dark) 100%);
+    border-radius: 14px;
+    padding: 24px 28px;
+    color: white;
+  }
+  .header-card p { color: rgba(255,255,255,0.85); }
+
+  /* ── Prototype tag ── */
+  .proto-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fff8e1;
+    color: #92400e;
+    border: 1px solid #fde68a;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .prod-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--green-bg);
+    color: var(--green);
+    border: 1px solid #abefc6;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── Two-column with image-side ── */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+  .split-wide { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: start; }
+
+  /* ── Screen mockup ── */
+  .mockup {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  }
+  .mockup-bar {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mock-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .mockup-body { padding: 16px; }
+
+  /* ── Table ── */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    background: var(--bg);
+    color: var(--text-light);
+    font-weight: 600;
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-mid);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  /* ── Closing slide ── */
+  .closing-circle {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: var(--pink-light);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px;
+    margin-bottom: 24px;
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ══ 1. COVER ══ -->
+  <div class="slide active" data-slide="1">
+    <div class="content" style="max-width: 700px;">
+      <div class="cover-logo">Indigital PR</div>
+      <div class="cover-title">Media Monitoring<br>Platform</div>
+      <div class="cover-sub">Demo & Walkthrough — Prototype v1.1</div>
+      <div class="divider"></div>
+      <div class="cover-meta">
+        <span class="badge badge-pink">April 2026</span>
+        <span class="badge badge-gray">Prototype Build</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 2. PROBLEM STATEMENT ══ -->
+  <div class="slide" data-slide="2">
+    <div class="content gap-lg">
+      <div>
+        <div class="label">Problem</div>
+        <h2>Monitoring manual itu lambat<br>dan rawan miss</h2>
+      </div>
+      <div class="col-3">
+        <div class="card-pink">
+          <div style="font-size:28px;margin-bottom:10px;">📋</div>
+          <h3 style="font-size:15px;margin-bottom:6px;">Data tersebar</h3>
+          <p style="font-size:13px;">Artikel dari banyak sumber harus dikumpulkan dan direkap secara manual di spreadsheet.</p>
+        </div>
+        <div class="card-pink">
+          <div style="font-size:28px;margin-bottom:10px;">⏱️</div>
+          <h3 style="font-size:15px;margin-bottom:6px;">Lambat & tidak konsisten</h3>
+          <p style="font-size:13px;">Proses klasifikasi sentimen dan kategori bergantung pada satu orang — tidak ada standar yang seragam.</p>
+        </div>
+        <div class="card-pink">
+          <div style="font-size:28px;margin-bottom:10px;">📊</div>
+          <h3 style="font-size:15px;margin-bottom:6px;">Laporan butuh waktu lama</h3>
+          <p style="font-size:13px;">Membuat ringkasan harian atau laporan klien memakan waktu karena harus ditulis ulang dari awal.</p>
+        </div>
+      </div>
+      <div style="padding:16px 20px;background:var(--bg);border-left:3px solid var(--pink);border-radius:0 8px 8px 0;">
+        <p style="font-size:14px;"><strong style="color:var(--text-dark);">Solusi:</strong> Platform terpusat yang mengotomatisasi pengumpulan artikel, standardisasi review, dan pembuatan laporan berbasis AI — memungkinkan tim fokus pada analisis, bukan rekap.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 3. OVERVIEW MODUL ══ -->
+  <div class="slide" data-slide="3">
+    <div class="content gap-lg">
+      <div>
+        <div class="label">Platform Overview</div>
+        <h2>6 modul dalam satu platform</h2>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+        <div class="mod-card">
+          <div class="mod-icon">🏠</div>
+          <h4>Dashboard</h4>
+          <p>Gambaran keseluruhan proyek aktif, total artikel, dan antrian review</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-icon">📁</div>
+          <h4>Proyek</h4>
+          <p>Kelola proyek per klien, keyword, crawler, dan konfigurasi</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-icon">📰</div>
+          <h4>Artikel</h4>
+          <p>Database artikel yang sudah diverifikasi, per kategori dan sentimen</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-icon">✅</div>
+          <h4>Review Artikel</h4>
+          <p>Antrian review artikel — analis memberi label dan approve/reject</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-icon">✨</div>
+          <h4>Rangkuman Harian</h4>
+          <p>Ringkasan pemberitaan otomatis berbasis AI — siap kirim ke klien</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-icon">📱</div>
+          <h4>Media Sosial</h4>
+          <p>Scraping & monitoring postingan Twitter, Instagram, TikTok, Threads</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 4. ALUR KERJA ══ -->
+  <div class="slide" data-slide="4">
+    <div class="content gap-lg">
+      <div>
+        <div class="label">Workflow</div>
+        <h2>Dari artikel masuk sampai laporan jadi</h2>
+      </div>
+      <div style="background:var(--bg);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:0;">
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0;">
+          <div style="width:36px;height:36px;background:var(--pink-light);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🕷️</div>
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--text-dark);">Scraping berita</div>
+            <div style="font-size:12px;color:var(--text-light);">Keyword-based scraping dari Google News RSS · maks. 10 artikel/sesi</div>
+          </div>
+          <span class="proto-tag" style="margin-left:auto;">Prototype: manual</span>
+        </div>
+        <div style="border-left:2px dashed var(--border);margin-left:18px;height:16px;"></div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0;">
+          <div style="width:36px;height:36px;background:var(--pink-light);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">📥</div>
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--text-dark);">Masuk ke Review Artikel</div>
+            <div style="font-size:12px;color:var(--text-light);">Semua artikel baru antri di sini sebelum masuk database</div>
+          </div>
+        </div>
+        <div style="border-left:2px dashed var(--border);margin-left:18px;height:16px;"></div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0;">
+          <div style="width:36px;height:36px;background:var(--pink-light);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🤖</div>
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--text-dark);">Analisis sentimen AI</div>
+            <div style="font-size:12px;color:var(--text-light);">Gemini menganalisis sentimen artikel terhadap klien — analis bisa override</div>
+          </div>
+          <span class="proto-tag" style="margin-left:auto;">Prototype: manual</span>
+        </div>
+        <div style="border-left:2px dashed var(--border);margin-left:18px;height:16px;"></div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0;">
+          <div style="width:36px;height:36px;background:var(--green-bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">✅</div>
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--text-dark);">Approve → masuk database Artikel</div>
+            <div style="font-size:12px;color:var(--text-light);">Dikelompokkan per kategori: Internal · Industri · Kompetitor · SOV</div>
+          </div>
+        </div>
+        <div style="border-left:2px dashed var(--border);margin-left:18px;height:16px;"></div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0;">
+          <div style="width:36px;height:36px;background:var(--green-bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">📊</div>
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--text-dark);">Generate Rangkuman Harian</div>
+            <div style="font-size:12px;color:var(--text-light);">AI merangkum semua artikel — output siap diedit dan dikirim ke klien</div>
+          </div>
+          <span class="proto-tag" style="margin-left:auto;">Prototype: manual</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 5. DASHBOARD ══ -->
+  <div class="slide" data-slide="5">
+    <div class="content gap-lg">
+      <div>
+        <div class="label">Modul 1</div>
+        <h2>Dashboard</h2>
+        <p class="muted" style="margin-top:6px;">Satu tampilan untuk melihat kondisi seluruh proyek sekaligus</p>
+      </div>
+      <div class="col-2" style="align-items:start;gap:32px;">
+        <div class="gap-md">
+          <div class="col-3" style="gap:12px;">
+            <div class="stat-card">
+              <div class="stat-num" style="color:var(--pink);">4</div>
+              <div class="stat-label">Proyek Aktif</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num">247</div>
+              <div class="stat-label">Total Artikel</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num" style="color:var(--red);">12</div>
+              <div class="stat-label">Review Queue</div>
+            </div>
+          </div>
+          <div style="font-size:13px;font-weight:600;color:var(--text-dark);margin-top:4px;">Status per Proyek</div>
+          <div class="mockup" style="background:white;">
+            <table>
+              <thead><tr><th>Proyek</th><th>Status</th><th>Artikel</th><th>Hari Ini</th></tr></thead>
+              <tbody>
+                <tr><td>Indigital Corp</td><td><span class="badge badge-green">Live</span></td><td>124</td><td>8</td></tr>
+                <tr><td>Brand X</td><td><span class="badge badge-green">Live</span></td><td>83</td><td>3</td></tr>
+                <tr><td>Client Y</td><td><span class="badge badge-gray">Pause</span></td><td>40</td><td>0</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="gap-sm">
+          <ul class="feat-list">
+            <li>Kartu ringkasan: proyek aktif, total artikel, total antrian review</li>
+            <li>Tabel status crawler per proyek — langsung klik untuk detail</li>
+            <li>Panel Review Queue — shortcut langsung ke antrian tiap proyek</li>
+            <li>Banner peringatan jika ada artikel menumpuk menunggu review</li>
+            <li>Data real-time — selalu sinkron dengan kondisi terkini</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 6. PROYEK ══ -->
+  <div class="slide" data-slide="6">
+    <div class="content gap-lg">
+      <div>
+        <div class="label">Modul 2</div>
+        <h2>Proyek</h2>
+        <p class="muted" style="margin-top:6px;">Kelola semua proyek klien dalam satu tempat</p>
+      </div>
+      <div class="col-2" style="gap:40px;align-items:start;">
+        <div class="gap-md">
+          <div class="card" style="padding:16px;">
+            <div style="font-size:12px;font-weight:600;color:var(--text-light);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em;">Wizard Tambah Proyek — 4 Langkah</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <div style="flex:1;text-align:center;background:var(--pink-light);border:1px solid var(--pink);border-radius:8px;padding:10px 6px;font-size:11px;font-weight:600;color:var(--pink-dark);">1<br>Info Dasar</div>
+              <svg width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" stroke="#ccc" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+              <div style="flex:1;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 6px;font-size:11px;color:var(--text-light);">2<br>Import Data</div>
+              <svg width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" stroke="#ccc" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+              <div style="flex:1;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 6px;font-size:11px;color:var(--text-light);">3<br>Keyword</div>
+              <svg width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" stroke="#ccc" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+              <div style="flex:1;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 6px;font-size:11px;color:var(--text-light);">4<br>Modul</div>
+            </div>
+          </div>
+          <div class="card" style="padding:16px;">
+            <div style="font-size:12px;font-weight:600;color:var(--text-light);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em;">Import Excel — Format yang Didukung</div>
+            <table>
+              <thead><tr><th>Sheet</th><th>Kategori</th></tr></thead>
+              <tbody>
+                <tr><td>MEDMON</td><td>Internal</td></tr>
+                <tr><td>INDUSTRI</td><td>Industri</td></tr>
+                <tr><td>KOMPETITOR</td><td>Kompetitor</td></tr>
+                <tr><td>SHARE OF VOICE</td><td>SOV</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <ul class="feat-list">
+          <li>Daftar proyek dengan pencarian real-time</li>
+          <li>Status Live / Pause per proyek</li>
+          <li>Wizard 4 langkah: info dasar → import data historis (Excel) → keyword → modul</li>
+          <li>Import data historis langsung masuk ke database tanpa review</li>
+          <li>Panel scraping manual di halaman detail proyek</li>
+          <li>Tab Keyword, User, dan Crawler Log per proyek</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 7. ARTIKEL ══ -->
+  <div class="slide" data-slide="7">
+    <div class="content gap-lg">
+      <div>
+        <div class="label">Modul 3 — News</div>
+        <h2>Artikel</h2>
+        <p class="muted" style="margin-top:6px;">Database artikel yang sudah diverifikasi — terstruktur, terfilter, siap laporan</p>
+      </div>
+      <div class="col-2" style="gap:40px;align-items:start;">
+        <div class="gap-md">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <div style="padding:6px 14px;background:var(--pink-light);border:1px solid var(--pink);border-radius:8px;font-size:12px;font-weight:600;color:var(--pink-dark);">Internal <span style="background:var(--pink);color:white;padding:1px 7px;border-radius:99px;margin-left:4px;">42</span></div>
+            <div style="padding:6px 14px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text-light);">Industri <span style="background:var(--border);padding:1px 7px;border-radius:99px;margin-left:4px;">28</span></div>
+            <div style="padding:6px 14px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text-light);">Kompetitor <span style="background:var(--border);padding:1px 7px;border-radius:99px;margin-left:4px;">17</span></div>
+            <div style="padding:6px 14px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text-light);">SOV <span style="background:var(--border);padding:1px 7px;border-radius:99px;margin-left:4px;">11</span></div>
+          </div>
+          <div class="mockup" style="background:white;">
+            <table>
+              <thead><tr><th>Tanggal</th><th>Judul</th><th>Tone</th></tr></thead>
+              <tbody>
+                <tr><td>09 Apr 2026</td><td style="max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">Indigital raih penghargaan...</td><td><span class="badge badge-green">Positive</span></td></tr>
+                <tr><td>09 Apr 2026</td><td style="max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">Industri PR tumbuh 12%...</td><td><span class="badge badge-gray">Neutral</span></td></tr>
+                <tr><td>08 Apr 2026</td><td style="max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">Kritik terhadap agensi digital...</td><td><span class="badge badge-red">Negative</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <ul class="feat-list">
+          <li>4 tab kategori: Internal, Industri, Kompetitor, SOV</li>
+          <li>Filter multidimensi: sentimen, sumber, jenis media, rentang tanggal</li>
+          <li>Tabel artikel dengan aksi: buka link, edit metadata, hapus</li>
+          <li>Sumber artikel terlacak: Crawler atau Import Excel</li>
+          <li>Empty state informatif dengan saran tindakan</li>
+          <li>Tampilan per proyek — tidak ada artikel lintas proyek</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 8. REVIEW ARTIKEL ══ -->
+  <div class="slide" data-slide="8">
+    <div class="content gap-lg">
+      <div>
+        <div class="label">Modul 4 — News</div>
+        <h2>Review Artikel</h2>
+        <p class="muted" style="margin-top:6px;">Antrian kerja analis — setiap artikel diperiksa sebelum masuk database</p>
+      </div>
+      <div class="col-2" style="gap:40px;align-items:start;">
+        <div class="gap-sm">
+          <div class="card" style="padding:16px;">
+            <div style="font-size:11px;font-weight:600;color:var(--text-light);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px;">Form Klasifikasi per Artikel</div>
+            <div class="gap-sm">
+              <div style="display:flex;flex-direction:column;gap:3px;">
+                <label style="font-size:11px;color:var(--text-light);font-weight:500;">Sentimen</label>
+                <div style="border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:12px;color:var(--text-mid);">Positive ▾</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:3px;">
+                <label style="font-size:11px;color:var(--text-light);font-weight:500;">Kategori</label>
+                <div style="border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:12px;color:var(--text-mid);">Internal ▾</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:3px;">
+                <label style="font-size:11px;color:var(--text-light);font-weight:500;">Mainframe</label>
+                <div style="border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:12px;color:var(--text-mid);color:#ccc;">Ketik bingkai narasi...</div>
+              </div>
+            </div>
+          </div>
+          <div style="background:#f0fdf4;border:1px solid #abefc6;border-radius:10px;padding:12px 14px;">
+            <div style="font-size:11px;font-weight:600;color:var(--green);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">🤖 AI Suggestion</div>
+            <div style="font-size:12px;color:var(--text-mid);">Sentimen: <strong>Positive</strong> (92% confidence)</div>
+            <div style="font-size:11px;color:var(--text-light);margin-top:4px;">"Artikel menonjolkan pencapaian positif perusahaan klien."</div>
+          </div>
+        </div>
+        <ul class="feat-list">
+          <li>Daftar proyek dengan angka pending — proyek kosong di-disabled</li>
+          <li>Progress bar "X dari Y selesai" per sesi review</li>
+          <li>Article full-text dimuat otomatis dari URL</li>
+          <li>Form klasifikasi: Sentimen, Kategori, Mainframe, Topik, Spokesperson</li>
+          <li>AI Suggestion dari Gemini — auto-prefill sentimen, bisa di-override</li>
+          <li>Approve → artikel masuk kategori terpilih di modul Artikel</li>
+          <li>Reject → artikel dihapus dari antrian</li>
+          <li>Badge pending di sidebar selalu sinkron real-time</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 9. RANGKUMAN HARIAN ══ -->
+  <div class="slide" data-slide="9">
+    <div class="content gap-lg">
+      <div>
+        <div class="label">Modul 5 — News</div>
+        <h2>Rangkuman Harian</h2>
+        <p class="muted" style="margin-top:6px;">Laporan harian siap kirim — dibuat otomatis oleh AI dari seluruh artikel</p>
+      </div>
+      <div class="col-2" style="gap:40px;align-items:start;">
+        <div class="gap-sm">
+          <div class="header-card" style="padding:18px 20px;">
+            <div style="font-size:11px;font-weight:600;opacity:0.75;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">Ringkasan Eksekutif</div>
+            <p style="font-size:13px;opacity:0.9;line-height:1.6;">Pemberitaan hari ini didominasi sentimen positif terhadap Indigital PR dengan total 24 artikel. Isu utama berpusat pada peluncuran layanan baru dan pertumbuhan industri PR digital di Indonesia.</p>
+            <div style="margin-top:10px;"><span class="badge" style="background:rgba(255,255,255,0.2);color:white;font-size:11px;">Sentimen Dominan: Positif</span></div>
+          </div>
+          <div class="col-3" style="gap:10px;">
+            <div class="stat-card" style="padding:14px;">
+              <div class="stat-num" style="font-size:24px;">24</div>
+              <div class="stat-label">Total Artikel</div>
+            </div>
+            <div class="stat-card" style="padding:14px;">
+              <div class="stat-num" style="font-size:24px;color:var(--green);">18</div>
+              <div class="stat-label">Positive</div>
+            </div>
+            <div class="stat-card" style="padding:14px;">
+              <div class="stat-num" style="font-size:24px;color:var(--red);">3</div>
+              <div class="stat-label">Negative</div>
+            </div>
+          </div>
+        </div>
+        <div class="gap-md">
+          <ul class="feat-list">
+            <li>Generate dengan satu klik — AI memproses maks. 30 artikel terbaru</li>
+            <li>Output terstruktur: ringkasan eksekutif, sentimen dominan, isu utama, rekomendasi</li>
+            <li>Setiap isu utama: judul, deskripsi, sentimen, jumlah artikel terkait</li>
+            <li>Mode edit — semua bagian bisa diubah sebelum dikirim ke klien</li>
+            <li>Tanggal otomatis sesuai hari generate</li>
+          </ul>
+          <div style="padding:12px 14px;background:#fff8e1;border:1px solid #fde68a;border-radius:8px;display:flex;align-items:start;gap:8px;">
+            <span style="font-size:14px;flex-shrink:0;">⚡</span>
+            <p style="font-size:12px;color:#92400e;"><strong>Prototype:</strong> Generate dipicu manual via tombol. Di production, rangkuman akan dibuat otomatis setiap pagi.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 10. MEDIA SOSIAL ══ -->
+  <div class="slide" data-slide="10">
+    <div class="content gap-lg">
+      <div>
+        <div class="label">Modul 6</div>
+        <h2>Media Sosial</h2>
+        <p class="muted" style="margin-top:6px;">Pantau percakapan di 4 platform sosial — real-time, berbasis keyword bebas</p>
+      </div>
+      <div class="col-2" style="gap:40px;align-items:start;">
+        <div class="gap-sm">
+          <div class="card" style="padding:16px;">
+            <div style="font-size:11px;font-weight:600;color:var(--text-light);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px;">Platform yang Didukung</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#e8f4fd;border-radius:8px;">
+                <span style="font-size:16px;">🐦</span>
+                <span style="font-size:13px;font-weight:500;color:#1d9bf0;">Twitter / X</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fce4ec;border-radius:8px;">
+                <span style="font-size:16px;">📸</span>
+                <span style="font-size:13px;font-weight:500;color:#e1306c;">Instagram</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f5f5f5;border-radius:8px;">
+                <span style="font-size:16px;">🎵</span>
+                <span style="font-size:13px;font-weight:500;color:#161823;">TikTok</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f5f5f5;border-radius:8px;">
+                <span style="font-size:16px;">🧵</span>
+                <span style="font-size:13px;font-weight:500;color:#000;">Threads</span>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="padding:14px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <span style="background:var(--pink-light);color:var(--pink-dark);padding:3px 10px;border-radius:99px;font-size:12px;font-weight:500;">Indigital PR</span>
+              <span style="background:var(--pink-light);color:var(--pink-dark);padding:3px 10px;border-radius:99px;font-size:12px;font-weight:500;">digital PR</span>
+              <span style="background:var(--border);color:var(--text-light);padding:3px 10px;border-radius:99px;font-size:12px;">+ keyword baru...</span>
+            </div>
+            <div style="font-size:11px;color:var(--text-light);">Keyword bebas — tidak terikat keyword proyek</div>
+          </div>
+        </div>
+        <ul class="feat-list">
+          <li>Keyword scraping bebas — tidak harus mengikuti keyword proyek</li>
+          <li>Pilih platform yang ingin di-scraping secara individual</li>
+          <li>Maks. 10 postingan per platform per sesi</li>
+          <li>Hanya konten 24 jam terakhir yang disimpan — selalu fresh</li>
+          <li>Deduplikasi otomatis — tidak ada postingan ganda</li>
+          <li>Filter hasil per platform dengan tab navigasi</li>
+          <li>Kartu postingan: username, konten, likes, komentar, link asli</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 11. STATUS PROTOTYPE ══ -->
+  <div class="slide" data-slide="11">
+    <div class="content gap-lg">
+      <div>
+        <div class="label">Transparansi</div>
+        <h2>Status saat ini &amp; rencana ke depan</h2>
+        <p class="muted" style="margin-top:6px;">Beberapa proses masih dipicu manual — ini akan diotomatisasi di versi production</p>
+      </div>
+      <div class="col-2" style="gap:28px;">
+        <div class="gap-sm">
+          <div style="font-size:12px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:0.06em;display:flex;align-items:center;gap:6px;">
+            <span>⚡</span> Sekarang (Prototype)
+          </div>
+          <div style="background:#fff8e1;border:1px solid #fde68a;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="flex-shrink:0;font-size:13px;">🕷️</span>
+              <div><div style="font-size:13px;font-weight:600;color:var(--text-dark);">Scraping berita</div><div style="font-size:12px;color:#92400e;">Trigger manual via tombol "Mulai Scraping" di detail proyek</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="flex-shrink:0;font-size:13px;">🤖</span>
+              <div><div style="font-size:13px;font-weight:600;color:var(--text-dark);">Analisis sentimen AI</div><div style="font-size:12px;color:#92400e;">Trigger manual via tombol "Analisis dengan AI" per artikel</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="flex-shrink:0;font-size:13px;">📊</span>
+              <div><div style="font-size:13px;font-weight:600;color:var(--text-dark);">Rangkuman harian</div><div style="font-size:12px;color:#92400e;">Trigger manual via tombol "Generate Rangkuman"</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="flex-shrink:0;font-size:13px;">📱</span>
+              <div><div style="font-size:13px;font-weight:600;color:var(--text-dark);">Scraping media sosial</div><div style="font-size:12px;color:#92400e;">Trigger manual via tombol "Scrape" per proyek</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="gap-sm">
+          <div style="font-size:12px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:0.06em;display:flex;align-items:center;gap:6px;">
+            <span>🚀</span> Production
+          </div>
+          <div style="background:var(--green-bg);border:1px solid #abefc6;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="flex-shrink:0;font-size:13px;">⏰</span>
+              <div><div style="font-size:13px;font-weight:600;color:var(--text-dark);">Scraping otomatis terjadwal</div><div style="font-size:12px;color:#065f46;">Berjalan setiap jam tanpa intervensi manual</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="flex-shrink:0;font-size:13px;">⚡</span>
+              <div><div style="font-size:13px;font-weight:600;color:var(--text-dark);">Sentimen AI otomatis</div><div style="font-size:12px;color:#065f46;">Analisis berjalan di background segera setelah artikel masuk</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="flex-shrink:0;font-size:13px;">🌅</span>
+              <div><div style="font-size:13px;font-weight:600;color:var(--text-dark);">Rangkuman otomatis pagi hari</div><div style="font-size:12px;color:#065f46;">Tersedia setiap pagi sebelum jam kerja mulai</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="flex-shrink:0;font-size:13px;">📡</span>
+              <div><div style="font-size:13px;font-weight:600;color:var(--text-dark);">Sosmed monitoring terjadwal</div><div style="font-size:12px;color:#065f46;">Scraping otomatis setiap beberapa jam</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 12. ROADMAP ══ -->
+  <div class="slide" data-slide="12">
+    <div class="content gap-lg">
+      <div>
+        <div class="label">Roadmap</div>
+        <h2>Rencana pengembangan ke depan</h2>
+      </div>
+      <div class="col-2" style="gap:28px;align-items:start;">
+
+        <!-- Tahap 1 -->
+        <div class="gap-sm">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <div style="background:var(--pink);color:white;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:0.04em;">TAHAP 1</div>
+            <span style="font-size:12px;color:var(--text-light);">Otomatisasi penuh</span>
+          </div>
+          <div style="background:var(--pink-light);border:1px solid #fecdca;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="font-size:16px;flex-shrink:0;">⏰</span>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--text-dark);">Scraping berita terjadwal</div>
+                <div style="font-size:12px;color:var(--text-light);margin-top:2px;">Crawler berjalan otomatis setiap jam tanpa trigger manual</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="font-size:16px;flex-shrink:0;">🤖</span>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--text-dark);">Sentimen AI otomatis</div>
+                <div style="font-size:12px;color:var(--text-light);margin-top:2px;">Analisis berjalan di background segera setelah artikel masuk review</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="font-size:16px;flex-shrink:0;">🌅</span>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--text-dark);">Rangkuman harian otomatis</div>
+                <div style="font-size:12px;color:var(--text-light);margin-top:2px;">Generate otomatis setiap pagi — siap sebelum jam kerja mulai</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="font-size:16px;flex-shrink:0;">📈</span>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--text-dark);">Laporan & Export</div>
+                <div style="font-size:12px;color:var(--text-light);margin-top:2px;">Export PDF/PPT rangkuman harian, laporan mingguan & bulanan</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="font-size:16px;flex-shrink:0;">👥</span>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--text-dark);">Manajemen User</div>
+                <div style="font-size:12px;color:var(--text-light);margin-top:2px;">Role-based access: Admin, Analis, Viewer — assign per proyek</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tahap 2 -->
+        <div class="gap-sm">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <div style="background:#6366f1;color:white;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:0.04em;">TAHAP 2</div>
+            <span style="font-size:12px;color:var(--text-light);">Intelligence & notifikasi</span>
+          </div>
+          <div style="background:#f5f3ff;border:1px solid #c4b5fd;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="font-size:16px;flex-shrink:0;">📡</span>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--text-dark);">Scraping media sosial otomatis</div>
+                <div style="font-size:12px;color:var(--text-light);margin-top:2px;">Monitoring Twitter, Instagram, TikTok, Threads berjalan terjadwal tanpa trigger manual</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="font-size:16px;flex-shrink:0;">📧</span>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--text-dark);">Email otomatis ke client</div>
+                <div style="font-size:12px;color:var(--text-light);margin-top:2px;">Notifikasi dikirim otomatis saat terjadi high traffic, lonjakan sentimen negatif, atau kondisi tertentu yang bisa dikonfigurasi</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:start;">
+              <span style="font-size:16px;flex-shrink:0;">⚙️</span>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--text-dark);">Threshold & alert konfigurasi</div>
+                <div style="font-size:12px;color:var(--text-light);margin-top:2px;">Tim bisa atur trigger: jumlah artikel, spike sentimen, keyword tertentu yang muncul</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sudah berjalan mini -->
+          <div style="background:var(--green-bg);border:1px solid #abefc6;border-radius:10px;padding:14px 16px;margin-top:4px;">
+            <div style="font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Sudah Berjalan ✓</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <span style="background:white;border:1px solid #abefc6;color:var(--green);padding:3px 8px;border-radius:6px;font-size:11px;">Dashboard</span>
+              <span style="background:white;border:1px solid #abefc6;color:var(--green);padding:3px 8px;border-radius:6px;font-size:11px;">Proyek + Wizard</span>
+              <span style="background:white;border:1px solid #abefc6;color:var(--green);padding:3px 8px;border-radius:6px;font-size:11px;">Import Excel</span>
+              <span style="background:white;border:1px solid #abefc6;color:var(--green);padding:3px 8px;border-radius:6px;font-size:11px;">Scraping Berita</span>
+              <span style="background:white;border:1px solid #abefc6;color:var(--green);padding:3px 8px;border-radius:6px;font-size:11px;">Review Artikel + AI</span>
+              <span style="background:white;border:1px solid #abefc6;color:var(--green);padding:3px 8px;border-radius:6px;font-size:11px;">Rangkuman Harian</span>
+              <span style="background:white;border:1px solid #abefc6;color:var(--green);padding:3px 8px;border-radius:6px;font-size:11px;">Media Sosial</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 13. CLOSING ══ -->
+  <div class="slide" data-slide="13">
+    <div class="content" style="max-width:600px;text-align:center;display:flex;flex-direction:column;align-items:center;">
+      <div class="closing-circle">🙏</div>
+      <h2 style="margin-bottom:12px;">Terima kasih</h2>
+      <p class="lead" style="color:var(--text-light);margin-bottom:32px;">Ada pertanyaan atau feedback untuk prototype ini?</p>
+      <div class="divider" style="margin:0 auto 32px;"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;text-align:left;width:100%;max-width:320px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:14px;">📋</span>
+          <span style="font-size:14px;color:var(--text-mid);">Platform: <strong>Media Monitoring Platform v1.1</strong></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:14px;">🏢</span>
+          <span style="font-size:14px;color:var(--text-mid);">Klien: <strong>Indigital PR</strong></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:14px;">📅</span>
+          <span style="font-size:14px;color:var(--text-mid);">April 2026 — Prototype Build</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Controls bar -->
+<div class="controls">
+  <div class="controls-left">
+    <span class="deck-title">Media Monitoring Platform — Indigital PR</span>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <span class="slide-counter" id="slideCounter">1 / 13</span>
+  </div>
+  <div class="controls-right">
+    <button class="btn-nav" id="btnPrev" onclick="navigate(-1)" title="Sebelumnya (←)">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 11L5 7l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="btn-nav" id="btnNext" onclick="navigate(1)" title="Berikutnya (→)">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  function goTo(index) {
+    slides[current].classList.remove('active');
+    slides[current].classList.add('prev');
+    setTimeout(() => slides[current].classList.remove('prev'), 400);
+
+    current = Math.max(0, Math.min(total - 1, index));
+    slides[current].classList.add('active');
+
+    document.getElementById('slideCounter').textContent = `${current + 1} / ${total}`;
+    document.getElementById('progressFill').style.width = `${((current + 1) / total) * 100}%`;
+    document.getElementById('btnPrev').disabled = current === 0;
+    document.getElementById('btnNext').disabled = current === total - 1;
+  }
+
+  function navigate(dir) { goTo(current + dir); }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); navigate(1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); navigate(-1); }
+    if (e.key === 'Home') goTo(0);
+    if (e.key === 'End') goTo(total - 1);
+  });
+
+  // Touch swipe support
+  let touchStartX = 0;
+  document.querySelector('.deck').addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, {passive:true});
+  document.querySelector('.deck').addEventListener('touchend', e => {
+    const diff = touchStartX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) navigate(diff > 0 ? 1 : -1);
+  }, {passive:true});
+
+  // Init
+  goTo(0);
+</script>
+</body>
+</html>

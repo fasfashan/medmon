@@ -42,6 +42,7 @@ export default function ReviewQueueDetailPage() {
   const params = useParams();
 
   const [projectName, setProjectName] = useState("");
+  const [projectKeywords, setProjectKeywords] = useState([]);
   const [articles, setArticles] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -90,10 +91,12 @@ export default function ReviewQueueDetailPage() {
     const konten = articleContent || snippets[selected.url] || selected.judul;
     setAiLoading(true);
     setAiSuggestion(null);
+    const allKeywords = [...new Set([...projectKeywords, selected.keyword].filter(Boolean))];
+    const subjek = allKeywords.length > 0 ? allKeywords.join(", ") : projectName;
     fetch("/api/analyze-sentiment", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ judul: selected.judul, konten, subjek: projectName }),
+      body: JSON.stringify({ judul: selected.judul, konten, subjek }),
     })
       .then((r) => r.json())
       .then((aiData) => {
@@ -117,6 +120,8 @@ export default function ReviewQueueDetailPage() {
     const found = proyek.find((p) => String(p.id) === String(params.id));
     const nama = found?.nama ?? "";
     setProjectName(nama);
+    const kws = storage.getKeywords(params.id);
+    setProjectKeywords(kws.map((k) => k.keyword).filter(Boolean));
 
     const stored = storage.getScrapeResults(params.id);
     if (stored.length > 0) {

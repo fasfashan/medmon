@@ -1,5 +1,5 @@
 # PRD — Media Monitoring Platform
-**Versi:** 1.0  
+**Versi:** 1.1  
 **Tanggal:** April 2026  
 **Status:** Draft — Prototype
 
@@ -9,15 +9,32 @@
 
 ## 1. Latar Belakang & Tujuan Produk
 
-Platform ini adalah alat bantu kerja untuk tim **media monitoring** yang mengelola pemberitaan klien di media online. Tim analis menggunakan platform ini untuk mengumpulkan artikel dari berbagai sumber, mengklasifikasikannya, dan menyajikan laporan yang siap dikonsumsi klien.
+Platform ini adalah alat bantu kerja untuk tim **media monitoring** yang mengelola pemberitaan klien di media online. Tim analis menggunakan platform ini untuk mengumpulkan artikel dari berbagai sumber, mengklasifikasikannya, memantau percakapan di media sosial, dan menyajikan laporan yang siap dikonsumsi klien.
 
 Alur kerja utamanya adalah:
 1. Artikel dikumpulkan (via crawler otomatis atau import manual)
 2. Artikel masuk ke antrian review
 3. Analis me-review, memberi label, dan menyetujui atau menolak artikel
 4. Artikel yang disetujui masuk ke database per klien, terkategori, dan siap dilaporkan
+5. Secara paralel, tim memantau percakapan media sosial dan membuat rangkuman harian berbasis AI
 
-Platform ini difokuskan pada empat modul inti: **Dashboard**, **Proyek**, **Artikel**, dan **Review Queue**.
+Platform ini saat ini mencakup modul: **Dashboard**, **Proyek**, **Artikel**, **Review Artikel**, **Rangkuman Harian**, dan **Media Sosial**.
+
+---
+
+## 1.1 Navigasi & Struktur Modul
+
+Navigasi sidebar platform terdiri dari:
+
+| Navigasi | Tipe | Modul |
+|---|---|---|
+| **Dashboard** | Halaman tunggal | Ringkasan seluruh proyek |
+| **Proyek** | Halaman tunggal | Daftar & manajemen proyek |
+| **News** | Dropdown | Grup modul pemberitaan |
+| ↳ Artikel | Sub-menu | Daftar artikel yang sudah diapprove per proyek |
+| ↳ Review Artikel | Sub-menu | Antrian review artikel per proyek |
+| ↳ Rangkuman Harian | Sub-menu | Ringkasan harian berbasis AI per proyek |
+| **Media Sosial** | Halaman tunggal | Scraping & monitoring konten media sosial per proyek |
 
 ---
 
@@ -286,6 +303,8 @@ Filter tersedia untuk melihat log 24 jam terakhir, 7 hari, atau 30 hari.
 
 ## 5. Modul Artikel
 
+> Diakses via sidebar: **News → Artikel**
+
 ### 5.1 Tujuan
 Modul Artikel adalah tempat semua artikel yang sudah melewati proses review tersimpan dan dapat diakses. Hanya artikel yang sudah di-approve yang muncul di sini — bukan artikel mentah dari crawler.
 
@@ -361,13 +380,15 @@ Semua filter bekerja secara bersamaan (AND logic). Setiap perubahan filter akan 
 
 ---
 
-## 6. Modul Review Queue
+## 6. Modul Review Artikel
+
+> Diakses via sidebar: **News → Review Artikel**
 
 ### 6.1 Tujuan
 
-Review Queue adalah antrian kerja utama analis. Semua artikel yang dikumpulkan crawler — sebelum masuk ke database klien — harus melewati proses review di sini. Analis memastikan artikel relevan, memberi label sentimen dan kategori, lalu memutuskan apakah artikel layak disetujui atau ditolak.
+Review Artikel adalah antrian kerja utama analis. Semua artikel yang dikumpulkan crawler — sebelum masuk ke database klien — harus melewati proses review di sini. Analis memastikan artikel relevan, memberi label sentimen dan kategori, lalu memutuskan apakah artikel layak disetujui atau ditolak.
 
-### 6.2 Halaman Daftar Review Queue
+### 6.2 Halaman Daftar Review Artikel
 
 Halaman ini menampilkan semua proyek yang memiliki artikel menunggu review.
 
@@ -389,7 +410,7 @@ Setiap proyek ditampilkan sebagai kartu dengan informasi:
 
 ---
 
-### 6.3 Halaman Review Queue per Proyek
+### 6.3 Halaman Review Artikel per Proyek
 
 Ini adalah halaman kerja utama analis. Di sinilah proses review artikel berlangsung satu per satu.
 
@@ -491,21 +512,175 @@ Ketika sebuah artikel di-approve atau di-reject:
 
 ---
 
-## 7. Alur Kerja Lengkap
+## 7. Modul Rangkuman Harian
+
+> Diakses via sidebar: **News → Rangkuman Harian**
+
+### 7.1 Tujuan
+
+Modul Rangkuman Harian menyajikan ringkasan kondisi pemberitaan harian per proyek yang dibuat secara otomatis oleh AI (Gemini). Output dirancang untuk dikonsumsi langsung sebagai laporan singkat untuk klien atau atasan tanpa perlu membaca seluruh artikel satu per satu.
+
+### 7.2 Halaman Daftar Proyek
+
+Halaman ini menampilkan semua proyek sebagai daftar kartu, mirip dengan halaman daftar Artikel.
+
+**Informasi yang Ditampilkan per Proyek:**
+- Nama proyek
+- Status crawler (Live / Pause)
+- Total artikel yang sudah diapprove
+- Artikel yang masuk hari ini
+
+Klik kartu proyek untuk masuk ke halaman rangkuman harian proyek tersebut.
+
+---
+
+### 7.3 Halaman Rangkuman Harian per Proyek
+
+#### Header
+
+- Tombol kembali ke daftar proyek
+- Nama proyek dan tanggal hari ini (format lengkap, misal: Rabu, 9 April 2026)
+- Tombol **"Generate Rangkuman"** di sudut kanan atas
+
+**Generate Rangkuman [PROTOTYPE]**
+
+> **[PROTOTYPE]** Generate rangkuman dipicu secara manual via tombol. Di versi production, rangkuman akan dibuat otomatis di background setiap hari pada waktu yang telah ditentukan (misalnya setiap pukul 07.00) — tanpa perlu interaksi manual.
+
+Saat tombol ditekan, sistem mengirimkan semua artikel yang sudah diapprove di proyek tersebut (maks. 30 artikel terbaru) ke Gemini API untuk dirangkum. Tombol disable jika belum ada artikel.
+
+#### Kartu Statistik
+
+Empat kartu statistik berdasarkan data artikel yang ada:
+
+| Kartu | Keterangan |
+|---|---|
+| Total artikel | Jumlah seluruh artikel yang sudah diapprove di proyek ini |
+| Masuk hari ini | Artikel yang diapprove pada hari ini |
+| Positive | Jumlah artikel bersentimen positif |
+| Negative | Jumlah artikel bersentimen negatif |
+
+#### Output Rangkuman
+
+Setelah generate berhasil, hasil ditampilkan dalam beberapa bagian:
+
+**Ringkasan Eksekutif**
+- Teks ringkasan naratif kondisi pemberitaan hari ini
+- Badge sentimen dominan (Positif / Negatif / Netral)
+- Tombol **"Edit"** di sudut kanan atas bagian ini untuk masuk ke mode edit
+
+**Statistik Sentimen**
+- Tiga kartu: total artikel, positif (jumlah), negatif (jumlah), netral (jumlah)
+
+**Isu Utama**
+- Daftar isu-isu yang teridentifikasi dari pemberitaan, masing-masing berisi:
+  - Judul isu
+  - Deskripsi singkat
+  - Badge sentimen isu
+  - Jumlah artikel terkait
+
+**Rekomendasi**
+- Teks rekomendasi tindakan berdasarkan analisis pemberitaan
+
+#### Mode Edit
+
+Pengguna dapat mengedit hasil rangkuman yang sudah di-generate. Saat mode edit aktif:
+- Ringkasan eksekutif berubah menjadi textarea yang bisa diedit
+- Sentimen dominan berubah menjadi dropdown (Positif / Negatif / Netral)
+- Setiap isu utama: judul, deskripsi, dan sentimen bisa diedit inline
+- Rekomendasi berubah menjadi textarea
+
+Tombol **"Simpan"** menyimpan perubahan ke state lokal. Tombol **"Batal"** membuang perubahan. Hasil edit tidak dipersisten ke server — hanya berlaku di sesi halaman saat ini.
+
+---
+
+## 8. Modul Media Sosial
+
+> Diakses via sidebar: **Media Sosial**
+
+### 8.1 Tujuan
+
+Modul Media Sosial memungkinkan tim monitoring untuk mencari dan mengumpulkan postingan dari platform media sosial berdasarkan keyword bebas. Monitoring difokuskan pada konten 24 jam terakhir untuk menjaga relevansi data.
+
+### 8.2 Halaman Daftar Proyek
+
+Halaman ini menampilkan semua proyek sebagai daftar kartu.
+
+**Informasi yang Ditampilkan per Proyek:**
+- Nama proyek
+- Total postingan yang sudah dikumpulkan
+- Breakdown jumlah postingan per platform (Twitter/X, Instagram, TikTok, Threads)
+
+Klik kartu proyek untuk masuk ke halaman scraping media sosial proyek tersebut.
+
+---
+
+### 8.3 Halaman Scraping Media Sosial per Proyek
+
+#### Header
+
+- Tombol kembali ke daftar proyek
+- Nama proyek sebagai judul halaman
+
+#### Panel Scraping **[PROTOTYPE]**
+
+> **[PROTOTYPE]** Scraping media sosial dipicu secara manual via tombol per proyek. Di versi production, scraping akan berjalan terjadwal otomatis (misalnya setiap 6 jam) berdasarkan keyword yang sudah dikonfigurasi di proyek — tanpa perlu interaksi manual.
+
+Panel scraping terdiri dari:
+
+**Input Keyword**
+- TagInput bebas — pengguna mengetik keyword lalu tekan Enter atau koma untuk menambahkan
+- Keyword tidak mengikuti keyword proyek; pengguna bebas memasukkan keyword apa saja
+- Maks. 3 keyword yang dikirim ke API per sesi scraping
+
+**Pilih Platform**
+- Checkbox per platform: Twitter / X, Instagram, TikTok, Threads
+- Default semua platform dicentang
+- Pengguna bisa memilih satu atau lebih platform
+
+**Tombol Aksi**
+- **Scrape** — memulai proses scraping. Disable jika keyword kosong atau tidak ada platform dipilih
+- **Hapus Semua** — menghapus seluruh postingan tersimpan untuk proyek ini
+
+**Batasan Scraping:**
+- Maks. **10 postingan per platform** per sesi
+- Hanya postingan dalam **24 jam terakhir** yang disimpan (post lebih lama dibuang secara otomatis)
+- Deduplikasi berdasarkan URL — postingan yang sudah ada tidak ditambahkan lagi
+
+#### Daftar Hasil
+
+Postingan ditampilkan sebagai kartu individual. Di atas daftar, tersedia filter tab per platform (Semua / Twitter / Instagram / TikTok / Threads).
+
+Setiap kartu postingan menampilkan:
+
+| Field | Keterangan |
+|---|---|
+| Platform badge | Label platform berwarna (Twitter biru, Instagram merah muda, dll) |
+| Username | Handle akun yang memposting |
+| Tanggal | Waktu posting |
+| Keyword tag | Keyword yang digunakan saat scraping postingan ini |
+| Konten | Teks postingan, maks. 3 baris |
+| Statistik | Likes, komentar, shares (shares tidak ditampilkan untuk Instagram) |
+| Buka link | Ikon eksternal — membuka postingan asli di tab baru |
+
+---
+
+## 9. Alur Kerja Lengkap
+
+### Alur Pemberitaan (News)
 
 ```
 Proyek dibuat
     │
     ├── Import data historis (Excel) → langsung masuk Artikel
     │
-    └── Crawler berjalan [PROTOTYPE: manual trigger | PRODUCTION: otomatis terjadwal]
+    └── Scraping berita [PROTOTYPE: manual trigger via panel di detail proyek | PRODUCTION: otomatis terjadwal]
             │
             ▼
-        Artikel masuk Review Queue
+        Artikel masuk Review Artikel
             │
             ├── Analisis sentimen AI [PROTOTYPE: manual trigger per artikel | PRODUCTION: otomatis di background]
             │
-            ├── Analis buka Review Queue
+            ├── Analis buka Review Artikel
             │       │
             │       ├── Baca artikel + lihat saran sentimen AI
             │       │
@@ -524,28 +699,66 @@ Proyek dibuat
             └── Tab SOV
 ```
 
+### Alur Rangkuman Harian
+
+```
+Artikel sudah di-approve di proyek
+    │
+    └── Generate Rangkuman [PROTOTYPE: manual trigger via tombol | PRODUCTION: otomatis terjadwal harian]
+            │
+            ▼
+        Gemini API memproses maks. 30 artikel terbaru
+            │
+            ▼
+        Output ditampilkan: ringkasan, sentimen dominan, isu utama, rekomendasi
+            │
+            └── Editor dapat menyunting output sebelum dikonsumsi
+```
+
+### Alur Media Sosial
+
+```
+Proyek dipilih di modul Media Sosial
+    │
+    └── Input keyword bebas + pilih platform
+            │
+            └── Scraping [PROTOTYPE: manual trigger via tombol | PRODUCTION: otomatis terjadwal]
+                    │
+                    ▼
+                Postingan disaring: maks. 10 per platform, hanya 24 jam terakhir
+                    │
+                    ▼
+                Postingan tersimpan per proyek, dapat difilter per platform
+```
+
 ---
 
-## 8. Keterhubungan Antar Modul
+## 10. Keterhubungan Antar Modul
 
 | Dari | Ke | Trigger |
 |---|---|---|
 | Dashboard | Detail Proyek | Klik nama proyek di tabel crawler |
-| Dashboard | Review Queue | Klik nama proyek di panel review queue |
+| Dashboard | Review Artikel | Klik nama proyek di panel review queue |
 | Daftar Proyek | Detail Proyek | Klik baris proyek |
-| Detail Proyek | Review Queue | Klik kartu statistik Review Queue |
-| Review Queue (List) | Review Queue (Detail) | Klik kartu proyek |
+| Detail Proyek | Review Artikel | Klik kartu statistik Review Queue |
+| Review Artikel (List) | Review Artikel (Detail) | Klik kartu proyek |
 | Artikel (List) | Artikel (Detail) | Klik kartu proyek |
+| Rangkuman Harian (List) | Rangkuman Harian (Detail) | Klik kartu proyek |
+| Media Sosial (List) | Media Sosial (Detail) | Klik kartu proyek |
+| Rangkuman Harian (Detail) | Review Artikel | Klik link "Pergi ke Review Queue" saat artikel kosong |
 | Sidebar | Semua Modul | Navigasi utama |
-| Sidebar | Review Queue | Badge angka real-time |
+| Sidebar | Review Artikel | Badge angka real-time |
 
 ---
 
-## 9. Aturan Bisnis Penting
+## 11. Aturan Bisnis Penting
 
-1. **Artikel tidak bisa langsung masuk ke database** — semua artikel dari crawler harus melewati review queue terlebih dahulu, kecuali artikel yang diimport via Excel pada saat pembuatan proyek
+1. **Artikel tidak bisa langsung masuk ke database** — semua artikel dari crawler harus melewati Review Artikel terlebih dahulu, kecuali artikel yang diimport via Excel pada saat pembuatan proyek
 2. **Kategori menentukan penempatan** — kategori yang dipilih analis saat review menentukan tab mana artikel muncul di modul Artikel (Internal / Industri / Kompetitor / SOV)
 3. **Reject bersifat permanen** — artikel yang ditolak tidak bisa dipulihkan
 4. **Satu proyek, satu klien** — setiap proyek merepresentasikan satu klien atau satu subjek monitoring
 5. **Badge sidebar selalu sinkron** — angka di sidebar mencerminkan total artikel pending secara real-time di seluruh proyek
 6. **Import Excel hanya bisa dilakukan saat pembuatan proyek** (via wizard) — artikel hasil import langsung masuk ke Artikel tanpa melalui review queue
+7. **Keyword media sosial bebas dari proyek** — keyword yang digunakan untuk scraping media sosial tidak terikat dengan keyword crawler di konfigurasi proyek; pengguna bebas memasukkan keyword apa saja per sesi
+8. **Postingan media sosial dibatasi 24 jam** — hanya postingan dalam 24 jam terakhir yang disimpan; postingan lebih lama dibuang saat scraping
+9. **Rangkuman harian tidak dipersisten ke server** — hasil generate dan edit rangkuman hanya tersimpan di sesi halaman saat ini (state lokal); tidak ada penyimpanan permanen untuk output rangkuman

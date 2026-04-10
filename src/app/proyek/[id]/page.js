@@ -254,14 +254,14 @@ export default function ProyekDetailPage() {
     <div className="flex flex-col min-h-full">
       {/* Scraping panel — above header */}
       <div className="bg-[#F8F8F8] px-8 py-4 ">
-        <div className="max-w-5xl mx-auto">
+        <div className="">
           <ScrapingPanel onResults={handleScrapingResults} />
         </div>
       </div>
 
       {/* Header */}
       <div className=" px-8 py- border-[#e9eaeb]">
-        <div className="max-w-5xl shad mx-auto px-8 py-5 rounded-lg border border-[#e9eaeb] bg-white flex flex-col gap-5">
+        <div className="shad mx-auto px-8 py-5 rounded-lg border border-[#e9eaeb] bg-white flex flex-col gap-5">
           {/* Breadcrumb + actions */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-sm">
@@ -342,7 +342,7 @@ export default function ProyekDetailPage() {
 
       {/* Tab content */}
       <div className="flex-1 bg-[#f8f8f8] overflow-y-auto">
-        <div className="max-w-5xl mx-auto px-8 py-6">
+        <div className=" px-8 py-6">
           {activeTab === "keyword" && <KeywordTab projectId={params.id} />}
           {activeTab === "user" && <UserTab />}
           {activeTab === "crawler-log" && <CrawlerLogTab filter={logFilter} setFilter={setLogFilter} />}

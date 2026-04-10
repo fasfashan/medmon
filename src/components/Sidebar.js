@@ -28,24 +28,19 @@ const mainNavItems = [
     ),
   },
   {
-    href: "/artikel",
-    label: "Artikel",
+    href: null,
+    label: "News",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="w-6 h-6">
-        <path d="M9 12h6M9 8h6M9 16h4M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z" />
+        <path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v8a2 2 0 01-2 2z" />
+        <path d="M17 4v6h-6M9 12h6M9 16h4" />
       </svg>
     ),
-  },
-  {
-    href: "/review-queue",
-    label: "Review Queue",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="w-6 h-6">
-        <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
-        <rect x="9" y="3" width="6" height="4" rx="1" />
-        <path d="M9 12l2 2 4-4" />
-      </svg>
-    ),
+    children: [
+      { href: "/artikel", label: "Artikel" },
+      { href: "/review-queue", label: "Review Artikel" },
+      { href: "/rangkuman-harian", label: "Rangkuman Harian" },
+    ],
   },
   {
     href: "/media-sosial",
@@ -56,17 +51,6 @@ const mainNavItems = [
         <circle cx="6" cy="12" r="3" />
         <circle cx="18" cy="19" r="3" />
         <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98" />
-      </svg>
-    ),
-  },
-  {
-    href: "/rangkuman-harian",
-    label: "Rangkuman Harian",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="w-6 h-6">
-        <rect x="3" y="4" width="18" height="18" rx="2" />
-        <path d="M16 2v4M8 2v4M3 10h18" />
-        <path d="M8 14h2M12 14h4M8 18h2M12 18h4" />
       </svg>
     ),
   },
@@ -106,7 +90,7 @@ const footerNavItems = [
 ];
 
 function NavItem({ href, label, icon, badge, pathname }) {
-  const isActive = pathname === href;
+  const isActive = pathname === href || pathname.startsWith(href + "/");
   return (
     <Link
       href={href}
@@ -122,6 +106,69 @@ function NavItem({ href, label, icon, badge, pathname }) {
         </span>
       )}
     </Link>
+  );
+}
+
+function NavItemWithSub({ href, label, icon, children, queueCount, pathname }) {
+  const isParentActive = href ? (pathname === href || pathname.startsWith(href + "/")) : false;
+  const isChildActive = children?.some((c) => pathname === c.href || pathname.startsWith(c.href + "/"));
+  const [open, setOpen] = useState(isParentActive || isChildActive);
+
+  // Auto-expand when navigating to a child route
+  useEffect(() => {
+    if (isParentActive || isChildActive) setOpen(true);
+  }, [pathname, isParentActive, isChildActive]);
+
+  return (
+    <div className="flex flex-col">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors w-full text-left ${
+          isParentActive || isChildActive ? "bg-[#fafafa] text-[#414651]" : "text-[#414651] hover:bg-[#fafafa]"
+        }`}
+      >
+        <span className="text-[#414651] shrink-0">{icon}</span>
+        {href ? (
+          <Link href={href} className="flex-1" onClick={(e) => e.stopPropagation()}>
+            {label}
+          </Link>
+        ) : (
+          <span className="flex-1">{label}</span>
+        )}
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          className={`w-4 h-4 shrink-0 text-[#717680] transition-transform ${open ? "rotate-180" : ""}`}
+        >
+          <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      {open && children?.length > 0 && (
+        <div className="ml-2 flex flex-col gap-0.5 mt-0.5">
+          {children.map((child) => {
+            const isActive = pathname === child.href || pathname.startsWith(child.href + "/");
+            const badge = child.href === "/review-queue" ? queueCount : 0;
+            return (
+              <Link
+                key={child.href}
+                href={child.href}
+                className={`flex items-center justify-between px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  isActive ? "bg-[#fafafa] text-black" : "text-[#535862] hover:bg-[#fafafa] hover:text-[#414651]"
+                }`}
+              >
+                <span>{child.label}</span>
+                {badge > 0 && (
+                  <span className="bg-[#fffaeb] text-[#b54708] text-xs font-semibold px-2 py-0.5 rounded-full shrink-0">
+                    {badge}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -152,14 +199,23 @@ export default function Sidebar() {
 
         {/* Main Navigation */}
         <nav className="flex flex-col gap-1 px-4">
-          {mainNavItems.map((item) => (
-            <NavItem
-              key={item.href}
-              {...item}
-              pathname={pathname}
-              badge={item.href === "/review-queue" ? queueCount : 0}
-            />
-          ))}
+          {mainNavItems.map((item) =>
+            item.children ? (
+              <NavItemWithSub
+                key={item.href}
+                {...item}
+                pathname={pathname}
+                queueCount={queueCount}
+              />
+            ) : (
+              <NavItem
+                key={item.href}
+                {...item}
+                pathname={pathname}
+                badge={0}
+              />
+            )
+          )}
         </nav>
       </div>
 
